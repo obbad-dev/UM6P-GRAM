@@ -1,0 +1,16 @@
+services:
+  backend:
+    container_name: backend
+    build:
+      context: ./backend/docker
+      dockerfile: Dockerfile
+    networks:
+      - transodos
+    volumes:
+      - ./backend:/app
+    # environment:
+    #   - NODE_ENV=development
+
+networks:
+  transodos:
+    driver: bridge
