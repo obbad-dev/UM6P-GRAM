@@ -1,26 +1,43 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { CreateAuthDto } from './dto/create-auth.dto.js';
-import { UpdateAuthDto } from './dto/update-auth.dto.js';
+import { PasswordHasherService } from './password-hasher.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class AuthService {
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
-  }
+  constructor(
+    private readonly passwordHasher: PasswordHasherService,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  findAll() {
-    return `This action returns all auth`;
-  }
+  async register(createAuthDto: CreateAuthDto) {
+    const passwordHash = await this.passwordHasher.hash(createAuthDto.password);
 
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
-  }
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          username: createAuthDto.username,
+          email: createAuthDto.email,
+          passwordHash,
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          createdAt: true,
+        },
+      });
 
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
+      return user;
+    } catch (error) {
+      if (
+        (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
+        (typeof error === 'object' && error !== null && 'code' in error && (error as { code: string }).code === 'P2002')
+      ) {
+        throw new ConflictException('Email or username is already registered.');
+      }
+      throw error;
+    }
   }
 }
