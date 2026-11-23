@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
   OnModuleInit,
 } from '@nestjs/common';
-import { Prisma, User } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { CreateAuthDto } from './dto/create-auth.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { PasswordHasherService } from './password-hasher.service.js';
