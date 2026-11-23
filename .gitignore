@@ -20,7 +20,6 @@ Thumbs.db
 *~
 
 # Docker volumes
-pgdata/
 
 # Logs
 *.log
