@@ -1,0 +1,119 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { UnauthorizedException } from '@nestjs/common';
+import { AuthService } from './auth.service.js';
+import { PasswordHasherService } from './password-hasher.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+describe('AuthService - validateCredentials', () => {
+  let authService: AuthService;
+  let passwordHasher: PasswordHasherService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+      create: ReturnType<typeof vi.fn>;
+    };
+  };
+
+  const mockUser = {
+    id: 1,
+    username: 'oualid_dev',
+    email: 'user@example.com',
+    createdAt: new Date('2026-11-20T00:00:00.000Z'),
+    passwordHash: 'hashed_password_value',
+  };
+
+  beforeEach(async () => {
+    passwordHasher = new PasswordHasherService();
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn(),
+        create: vi.fn(),
+      },
+    };
+
+    authService = new AuthService(
+      passwordHasher,
+      fakePrisma as unknown as PrismaService,
+    );
+
+    await authService.onModuleInit();
+  });
+
+  it('correct credentials return the four safe fields', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(mockUser);
+    vi.spyOn(passwordHasher, 'verify').mockResolvedValue(true);
+
+    const result = await authService.validateCredentials({
+      email: 'user@example.com',
+      password: 'correct password',
+    });
+
+    expect(result).toEqual({
+      id: mockUser.id,
+      username: mockUser.username,
+      email: mockUser.email,
+      createdAt: mockUser.createdAt,
+    });
+  });
+
+  it('the response excludes passwordHash', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(mockUser);
+    vi.spyOn(passwordHasher, 'verify').mockResolvedValue(true);
+
+    const result = await authService.validateCredentials({
+      email: 'user@example.com',
+      password: 'correct password',
+    });
+
+    expect(result).not.toHaveProperty('passwordHash');
+  });
+
+  it('a wrong password produces 401', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(mockUser);
+    vi.spyOn(passwordHasher, 'verify').mockResolvedValue(false);
+
+    try {
+      await authService.validateCredentials({
+        email: 'user@example.com',
+        password: 'wrong password',
+      });
+      expect.fail('Should have thrown UnauthorizedException');
+    } catch (err) {
+      expect(err).toBeInstanceOf(UnauthorizedException);
+      expect((err as UnauthorizedException).getStatus()).toBe(401);
+      expect((err as UnauthorizedException).message).toBe('Invalid email or password');
+    }
+  });
+
+  it('an unknown email produces the same 401 and message', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(null);
+    vi.spyOn(passwordHasher, 'verify').mockResolvedValue(false);
+
+    try {
+      await authService.validateCredentials({
+        email: 'unknown@example.com',
+        password: 'any password',
+      });
+      expect.fail('Should have thrown UnauthorizedException');
+    } catch (err) {
+      expect(err).toBeInstanceOf(UnauthorizedException);
+      expect((err as UnauthorizedException).getStatus()).toBe(401);
+      expect((err as UnauthorizedException).message).toBe('Invalid email or password');
+    }
+  });
+
+  it('unknown emails still trigger password verification', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(null);
+    const verifySpy = vi.spyOn(passwordHasher, 'verify').mockResolvedValue(false);
+
+    await expect(
+      authService.validateCredentials({
+        email: 'unknown@example.com',
+        password: 'any password',
+      }),
+    ).rejects.toThrow(UnauthorizedException);
+
+    expect(verifySpy).toHaveBeenCalledTimes(1);
+    expect(verifySpy).toHaveBeenCalledWith(expect.any(String), 'any password');
+  });
+});
