@@ -21,7 +21,6 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    env_file: .env
     restart: unless-stopped
 
   # ── Backend (NestJS) ─────────────────────────────────────
@@ -43,7 +42,6 @@ services:
   db:
     image: postgres:17-bookworm
     container_name: um6pgram-db
-    env_file: .env
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
