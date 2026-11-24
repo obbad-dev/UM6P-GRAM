@@ -41,4 +41,39 @@ export class ChatService {
       },
     });
   }
+  async getConversation(
+	userId: number,
+	otherUserId: number,
+	page: number = 1,
+	) {
+	if (
+		!Number.isSafeInteger(userId) ||
+		userId <= 0 ||
+		!Number.isSafeInteger(otherUserId) ||
+		otherUserId <= 0 ||
+		userId === otherUserId ||
+		!Number.isSafeInteger(page) ||
+		page < 1 ||
+		page > 1000
+	) {
+		throw new BadRequestException('Invalid conversation parameters');
+	}
+
+	const limit = 50;
+
+	return this.prisma.message.findMany({
+		where: {
+		OR: [
+			{ senderId: userId, receiverId: otherUserId },
+			{ senderId: otherUserId, receiverId: userId },
+		],
+		},
+		orderBy: [
+		{ createdAt: 'desc' },
+		{ id: 'desc' },
+		],
+		skip: (page - 1) * limit,
+		take: limit,
+	});
+	}
 }
