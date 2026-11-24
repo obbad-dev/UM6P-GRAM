@@ -21,7 +21,6 @@ Thumbs.db
 
 # Docker volumes
 pgdata/
-
 # Logs
 *.log
 npm-debug.log*
