@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Button from '../components/Button'
 import Input from '../components/Input'
+import { Link } from 'react-router-dom'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -34,9 +35,9 @@ function Login() {
 
         <Input
           id="email"
-          label="University email"
+          label="Email"
           type="email"
-          placeholder="you@um6p.ma"
+          placeholder="Enter your email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           autoComplete="email"
@@ -66,13 +67,9 @@ function Login() {
       <p className="register-text">
         New to um6pgram?{' '}
 
-        <button
-          type="button"
-          className="register-link"
-          onClick={() => setMessage('Registration coming soon.')}
-        >
+        <Link to="/register" className="register-link">
           Join the community
-        </button>
+        </Link>
       </p>
 
       {message && (
