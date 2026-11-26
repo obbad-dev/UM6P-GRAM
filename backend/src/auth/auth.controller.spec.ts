@@ -1,16 +1,20 @@
+import 'reflect-metadata';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
+import { GUARDS_METADATA, HEADERS_METADATA } from '@nestjs/common/constants.js';
 import type { Request } from 'express';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionService } from './session.service.js';
 import { LoginDto } from './dto/login.dto.js';
+import { SessionAuthGuard } from './guards/session-auth.guard.js';
 
 describe('AuthController', () => {
   let controller: AuthController;
   let authService: {
     validateCredentials: ReturnType<typeof vi.fn>;
     register: ReturnType<typeof vi.fn>;
+    getCurrentUser: ReturnType<typeof vi.fn>;
   };
   let sessionService: {
     start: ReturnType<typeof vi.fn>;
@@ -34,6 +38,7 @@ describe('AuthController', () => {
     authService = {
       validateCredentials: vi.fn(),
       register: vi.fn(),
+      getCurrentUser: vi.fn(),
     };
     sessionService = {
       start: vi.fn(),
@@ -103,4 +108,62 @@ describe('AuthController', () => {
 
     await expect(controller.login(mockLoginDto, mockReq)).rejects.toThrow(sessionError);
   });
+
+  describe('me', () => {
+    it('forwards the session user ID and returns the service result', async () => {
+      authService.getCurrentUser.mockResolvedValue(mockUser);
+      const req = { session: { userId: 42 } } as unknown as Request;
+
+      const result = await controller.me(req);
+
+      expect(authService.getCurrentUser).toHaveBeenCalledTimes(1);
+      expect(authService.getCurrentUser).toHaveBeenCalledWith(42);
+      expect(result).toEqual(mockUser);
+    });
+
+    it('forwards undefined when session or userId is missing', async () => {
+      const error = new UnauthorizedException('Authentication required');
+      authService.getCurrentUser.mockRejectedValue(error);
+      const req = { session: {} } as unknown as Request;
+
+      await expect(controller.me(req)).rejects.toThrow(error);
+      expect(authService.getCurrentUser).toHaveBeenCalledWith(undefined);
+    });
+
+    const getHandlerMetadata = (
+      metadataKey: string,
+      methodName: keyof AuthController,
+    ): unknown => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        AuthController.prototype,
+        methodName,
+      );
+      if (!descriptor || typeof descriptor.value !== 'function') {
+        throw new Error(`Expected handler method ${String(methodName)}`);
+      }
+      return Reflect.getMetadata(metadataKey, descriptor.value as object);
+    };
+
+    it('binds SessionAuthGuard only to me while register and login remain public', () => {
+      const controllerGuards: unknown = Reflect.getMetadata(
+        GUARDS_METADATA,
+        AuthController,
+      );
+      const registerGuards = getHandlerMetadata(GUARDS_METADATA, 'register');
+      const loginGuards = getHandlerMetadata(GUARDS_METADATA, 'login');
+      const meGuards = getHandlerMetadata(GUARDS_METADATA, 'me');
+
+      expect(controllerGuards).toBeUndefined();
+      expect(registerGuards).toBeUndefined();
+      expect(loginGuards).toBeUndefined();
+      expect(meGuards).toEqual([SessionAuthGuard]);
+    });
+
+    it('sets Cache-Control header to no-store on me', () => {
+      const meHeaders = getHandlerMetadata(HEADERS_METADATA, 'me');
+
+      expect(meHeaders).toEqual([{ name: 'Cache-Control', value: 'no-store' }]);
+    });
+  });
 });
+

@@ -117,3 +117,99 @@ describe('AuthService - validateCredentials', () => {
     expect(verifySpy).toHaveBeenCalledWith(expect.any(String), 'any password');
   });
 });
+
+describe('AuthService - getCurrentUser', () => {
+  let authService: AuthService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+  };
+
+  const mockSafeUser = {
+    id: 42,
+    username: 'oualid_dev',
+    email: 'user@example.com',
+    createdAt: new Date('2026-11-20T00:00:00.000Z'),
+  };
+
+  beforeEach(() => {
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn(),
+      },
+    };
+
+    authService = new AuthService(
+      new PasswordHasherService(),
+      fakePrisma as unknown as PrismaService,
+    );
+  });
+
+  it('looks up the user by session user ID and selects only the four safe fields', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(mockSafeUser);
+
+    const result = await authService.getCurrentUser(42);
+
+    expect(fakePrisma.user.findUnique).toHaveBeenCalledTimes(1);
+    expect(fakePrisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: 42 },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        createdAt: true,
+      },
+    });
+    expect(result).toEqual(mockSafeUser);
+    expect(result).not.toHaveProperty('passwordHash');
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['null', null as unknown as number],
+    ['string "42"', '42' as unknown as number],
+    ['zero (0)', 0],
+    ['negative integer (-1)', -1],
+    ['fraction (42.5)', 42.5],
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['-Infinity', Number.NEGATIVE_INFINITY],
+    ['unsafe integer', Number.MAX_SAFE_INTEGER + 1],
+  ])(
+    'produces 401 without querying Prisma when userId is %s',
+    async (_, invalidId) => {
+      try {
+        await authService.getCurrentUser(invalidId);
+        expect.fail('Should have thrown UnauthorizedException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(UnauthorizedException);
+        expect((err as UnauthorizedException).getStatus()).toBe(401);
+      }
+
+      expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+    },
+  );
+
+  it('produces 401 when the user no longer exists', async () => {
+    fakePrisma.user.findUnique.mockResolvedValue(null);
+
+    try {
+      await authService.getCurrentUser(42);
+      expect.fail('Should have thrown UnauthorizedException');
+    } catch (err) {
+      expect(err).toBeInstanceOf(UnauthorizedException);
+      expect((err as UnauthorizedException).getStatus()).toBe(401);
+    }
+
+    expect(fakePrisma.user.findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets unexpected database errors propagate', async () => {
+    const dbError = new Error('Connection terminated unexpectedly');
+    fakePrisma.user.findUnique.mockRejectedValue(dbError);
+
+    await expect(authService.getCurrentUser(42)).rejects.toThrow(dbError);
+  });
+});
+

@@ -10,6 +10,13 @@ import { LoginDto } from './dto/login.dto.js';
 import { PasswordHasherService } from './password-hasher.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+const SAFE_USER_SELECT = {
+  id: true,
+  username: true,
+  email: true,
+  createdAt: true,
+} as const;
+
 @Injectable()
 export class AuthService implements OnModuleInit {
   private dummyHash: string = '';
@@ -23,7 +30,7 @@ export class AuthService implements OnModuleInit {
     this.dummyHash = await this.passwordHasher.hash('fake-dummy-password-for-timing-mitigation');
   }
 
-  async register(createAuthDto: CreateAuthDto){
+  async register(createAuthDto: CreateAuthDto) {
     const passwordHash = await this.passwordHasher.hash(createAuthDto.password);
 
     try {
@@ -33,12 +40,7 @@ export class AuthService implements OnModuleInit {
           email: createAuthDto.email,
           passwordHash,
         },
-        select: {
-          id: true,
-          username: true,
-          email: true,
-          createdAt: true,
-        },
+        select: SAFE_USER_SELECT,
       });
 
       return user;
@@ -59,10 +61,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.prisma.user.findUnique({
       where: { email },
       select: {
-        id: true,
-        username: true,
-        email: true,
-        createdAt: true,
+        ...SAFE_USER_SELECT,
         passwordHash: true,
       },
     });
@@ -80,5 +79,26 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       createdAt: user.createdAt,
     };
+  }
+
+  async getCurrentUser(userId: number | undefined) {
+    if (
+      typeof userId !== 'number' ||
+      !Number.isSafeInteger(userId) ||
+      userId <= 0
+    ) {
+      throw new UnauthorizedException('Authentication required');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: SAFE_USER_SELECT,
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Authentication required');
+    }
+
+    return user;
   }
 }
