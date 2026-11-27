@@ -1,0 +1,9 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module.js';
+import { ChatModule } from '../chat/chat.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+
+@Module({
+  imports: [PrismaModule, ChatModule, AuthModule],
+})
+export class AppModule {}
