@@ -1,17 +1,46 @@
 import { useState } from 'react'
 import Button from '../components/Button'
 import Input from '../components/Input'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const navigate = useNavigate()
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault()
+    if (isSubmitting) return
 
-    setMessage('Demo form validated. Backend not connected yet.')
+    setIsSubmitting(true)
+    setMessage('')
+
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        navigate('/feed', { replace: true })
+        return
+      }
+
+      const error = Array.isArray(data.message)
+        ? data.message.join(' ')
+        : data.message
+
+      setMessage(error || `Login failed (${response.status}).`)
+    } catch {
+      setMessage('Could not get a response from the login service.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -56,8 +85,8 @@ function Login() {
           required
         />
 
-        <Button type="submit">
-          Log in to demo
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Logging in…' : 'Log in'}
           <span className="button-arrow">→</span>
         </Button>
 

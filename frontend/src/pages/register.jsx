@@ -8,11 +8,39 @@ function Register() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false) 
 
-  function handleRegister(event) {
+  async function handleRegister(event) {
     event.preventDefault()
+    if (isSubmitting) return
 
-    setMessage('Registration form validated. Backend not connected yet.')
+    setIsSubmitting(true)
+    setMessage('')
+
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password }),
+      })
+
+      if (response.status === 201) {
+        setPassword('')
+        setMessage('Account created! You can now log in.')
+        return
+      }
+
+      const data = await response.json().catch(() => ({}))
+      const error = Array.isArray(data.message)
+        ? data.message.join(' ')
+        : data.message
+
+      setMessage(error || `Registration failed (${response.status}).`)
+    } catch {
+      setMessage('Could not reach the server. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -66,8 +94,8 @@ function Register() {
           required
         />
 
-        <Button type="submit">
-          Create account
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating account…' : 'Create account'}
           <span className="button-arrow">→</span>
         </Button>
 
