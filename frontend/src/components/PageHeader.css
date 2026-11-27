@@ -1,0 +1,73 @@
+.campus-page {
+  min-width: 0;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 96px;
+  padding: 20px 32px;
+  padding-left: max(24px, calc((100% - 1000px) / 2));
+  background-color: white;
+  border-bottom: 1px solid #e8e8e6;
+}
+
+.page-header-text h1 {
+  margin: 0;
+  color: #252927;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+
+.page-header-text p {
+  margin: 6px 0 0;
+  color: #747975;
+  font-size: 12px;
+}
+
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.page-header-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #747975;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.page-header-demo::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #91aa95;
+}
+
+.page-header .page-header-create {
+  min-height: 42px;
+  padding: 10px 17px;
+  gap: 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    min-height: 80px;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .page-header-demo {
+    display: none;
+  }
+}

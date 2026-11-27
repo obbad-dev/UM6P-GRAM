@@ -1,0 +1,182 @@
+.campus-layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: #f8f9fa;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px 16px 16px;
+  background: white;
+  border-right: 1px solid #e8e8e6;
+  color: #252927;
+}
+
+.sidebar .brand {
+  margin: 0;
+}
+
+.sidebar-tagline,
+.sidebar-label {
+  color: #777c79;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.sidebar-tagline {
+  margin: 5px 0 0 37px;
+  font-size: 8px;
+}
+
+.sidebar-community,
+.sidebar-link,
+.sidebar-create,
+.sidebar-account,
+.sidebar-back {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-community {
+  gap: 7px;
+  padding: 15px 10px;
+  border-radius: 7px;
+  background: #f8f8f7;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.sidebar-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e85e37;
+}
+
+.sidebar-label {
+  margin: 0 0 12px 12px;
+}
+
+.sidebar-menu {
+  display: grid;
+  gap: 5px;
+}
+
+.sidebar-link {
+  min-height: 46px;
+  padding: 0 13px;
+  border-radius: 8px;
+  color: #626764;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.sidebar-link:hover {
+  background: #f7f7f5;
+}
+
+.sidebar-link.is-active {
+  background: #fff0e9;
+  color: #bc4627;
+  font-weight: 600;
+}
+
+.sidebar-link .sidebar-dot {
+  margin-left: auto;
+}
+
+.sidebar .sidebar-create {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+}
+
+.sidebar-note {
+  padding: 12px 10px 22px;
+  border-bottom: 1px solid #e8e8e6;
+}
+
+.sidebar-note > span {
+  color: #cc9273;
+  font-size: 22px;
+}
+
+.sidebar-note p {
+  margin: 12px 0 5px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.sidebar-footer small {
+  display: block;
+  color: #747975;
+  font-size: 11px;
+}
+
+.sidebar-account {
+  padding: 18px 0;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.sidebar-account small {
+  margin-top: 4px;
+}
+
+.sidebar-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #f5dfcf;
+  color: #88583d;
+}
+
+.sidebar-back {
+  color: #6e736f;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.campus-content {
+  padding: 28px;
+}
+
+@media (max-width: 640px) {
+  .campus-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    gap: 16px;
+    border-right: 0;
+    border-bottom: 1px solid #e8e8e6;
+  }
+
+  .sidebar-menu {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sidebar-note {
+    display: none;
+  }
+}
