@@ -45,13 +45,34 @@ export class ChatGateway
 	client.data.userId = userId;
 
 	client.join(`user:${userId}`);
+	const  room = `user:${userId}`;
+
+	const  connections = 
+		this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
+	
+	if (connections == 1) {
+		console.log(`User ${userId} is ONLINE`)
+	}
 
 	console.log(`User ${userId} connected: ${client.id}`);
 	}
 
 	handleDisconnect(client: Socket) {
-		console.log(`Client disconnected: ${client.id}`);
-	}
+		const userId = client.data.userId;
+
+		if (!Number.isSafeInteger(userId) || userId <= 0) {
+			return;
+		}
+
+		const room = `user:${userId}`;
+
+		const connections =
+			this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
+
+		if (connections === 0) {
+			console.log(`User ${userId} is OFFLINE`);
+		}
+	}	
 	@SubscribeMessage('get_conversation')
 	async handleGetConversation(
 		@ConnectedSocket() client: Socket,
