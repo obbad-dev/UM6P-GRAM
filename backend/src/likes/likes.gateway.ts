@@ -60,7 +60,10 @@ export class LikesGateway {
 
       this.server.to(`post:${data.postId}`).emit(
         'likes_updated',
-        result,
+		{
+		  postId: result.postId,
+    	  likesCount: result.likesCount,	
+		},
       );
 
       return { ok: true, ...result };

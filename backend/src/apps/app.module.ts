@@ -5,6 +5,6 @@ import { AuthModule } from '../auth/auth.module.js';
 import { LikesModule } from '../likes/likes.module.js';
 
 @Module({
-  imports: [PrismaModule, ChatModule, AuthModule],
+  imports: [PrismaModule, ChatModule, AuthModule, LikesModule],
 })
 export class AppModule {}
