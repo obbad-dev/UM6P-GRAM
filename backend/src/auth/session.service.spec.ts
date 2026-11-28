@@ -124,4 +124,76 @@ describe('SessionService', () => {
     // Verify cleanup was triggered by calling destroy on the new session
     expect(newSession.destroy).toHaveBeenCalledTimes(1);
   });
+
+  describe('end', () => {
+    it('an existing session is destroyed exactly once', async () => {
+      const session = {
+        userId: 42,
+        destroy: vi.fn((cb: (err?: unknown) => void) => {
+          delete (req as { session?: unknown }).session;
+          cb();
+        }),
+      };
+
+      const req = { session } as unknown as Request;
+
+      const result = await sessionService.end(req);
+
+      expect(result).toBeUndefined();
+      expect(session.destroy).toHaveBeenCalledTimes(1);
+      expect(req.session).toBeUndefined();
+    });
+
+    it('the method stays pending until the destruction callback finishes', async () => {
+      let resolveDestroy!: () => void;
+      const session = {
+        destroy: vi.fn((cb: (err?: unknown) => void) => {
+          delete (req as { session?: unknown }).session;
+          resolveDestroy = () => cb();
+        }),
+      };
+
+      const req = { session } as unknown as Request;
+
+      let settled = false;
+      const endPromise = sessionService.end(req).then((res) => {
+        settled = true;
+        return res;
+      });
+
+      await new Promise((r) => setTimeout(r, 15));
+      expect(settled).toBe(false);
+
+      resolveDestroy();
+      await endPromise;
+
+      expect(settled).toBe(true);
+    });
+
+    it('a destruction error rejects with the same error object', async () => {
+      const destroyError = new Error('Store delete failed');
+      const session = {
+        destroy: vi.fn((cb: (err?: unknown) => void) => {
+          delete (req as { session?: unknown }).session;
+          cb(destroyError);
+        }),
+      };
+
+      const req = { session } as unknown as Request;
+
+      try {
+        await sessionService.end(req);
+        expect.fail('Should have rejected with destroyError');
+      } catch (err) {
+        expect(err).toBe(destroyError);
+      }
+    });
+
+    it('a request without a session resolves successfully', async () => {
+      const req = {} as Request;
+
+      await expect(sessionService.end(req)).resolves.toBeUndefined();
+    });
+  });
 });
+

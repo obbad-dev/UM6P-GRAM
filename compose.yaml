@@ -27,7 +27,7 @@ services:
   backend:
     container_name: um6pgram-backend
     build:
-      context: ./backend/docker
+      context: ./backend
       dockerfile: Dockerfile
     volumes:
       - ./backend:/app
