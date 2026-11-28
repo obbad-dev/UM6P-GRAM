@@ -2,18 +2,21 @@
 
 COMPOSE = docker compose
 
-.PHONY: all up down build logs ps clean fclean re nest sh-backend
+.PHONY: all up down build logs ps clean fclean re
 
-all: build up
+all: up
 
-up:
+up: build
 	$(COMPOSE) up -d
 
 down:
 	$(COMPOSE) down
 
-build:
+build: .env
 	$(COMPOSE) build
+
+.env:
+	umask 077 && cp -n .env.example .env
 
 logs:
 	$(COMPOSE) logs -f
@@ -29,10 +32,3 @@ fclean:
 	docker system prune -af --volumes
 
 re: fclean all
-
-nest:
-	$(COMPOSE) exec --user node backend npx nest $(cmd)
-
-sh-backend:
-	$(COMPOSE) exec --user node backend bash
-
