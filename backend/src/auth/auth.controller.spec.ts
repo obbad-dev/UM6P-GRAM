@@ -1,8 +1,12 @@
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
-import { GUARDS_METADATA, HEADERS_METADATA } from '@nestjs/common/constants.js';
-import type { Request } from 'express';
+import {
+  GUARDS_METADATA,
+  HEADERS_METADATA,
+  HTTP_CODE_METADATA,
+} from '@nestjs/common/constants.js';
+import type { Request, Response } from 'express';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionService } from './session.service.js';
@@ -18,6 +22,7 @@ describe('AuthController', () => {
   };
   let sessionService: {
     start: ReturnType<typeof vi.fn>;
+    end: ReturnType<typeof vi.fn>;
   };
 
   const mockUser = {
@@ -34,6 +39,20 @@ describe('AuthController', () => {
 
   const mockReq = {} as Request;
 
+  const getHandlerMetadata = (
+    metadataKey: string,
+    methodName: keyof AuthController,
+  ): unknown => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      AuthController.prototype,
+      methodName,
+    );
+    if (!descriptor || typeof descriptor.value !== 'function') {
+      throw new Error(`Expected handler method ${String(methodName)}`);
+    }
+    return Reflect.getMetadata(metadataKey, descriptor.value as object);
+  };
+
   beforeEach(() => {
     authService = {
       validateCredentials: vi.fn(),
@@ -42,12 +61,17 @@ describe('AuthController', () => {
     };
     sessionService = {
       start: vi.fn(),
+      end: vi.fn(),
     };
 
     controller = new AuthController(
       authService as unknown as AuthService,
       sessionService as unknown as SessionService,
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   // 1. Success starts the session with the correct request and verified user ID
@@ -130,32 +154,20 @@ describe('AuthController', () => {
       expect(authService.getCurrentUser).toHaveBeenCalledWith(undefined);
     });
 
-    const getHandlerMetadata = (
-      metadataKey: string,
-      methodName: keyof AuthController,
-    ): unknown => {
-      const descriptor = Object.getOwnPropertyDescriptor(
-        AuthController.prototype,
-        methodName,
-      );
-      if (!descriptor || typeof descriptor.value !== 'function') {
-        throw new Error(`Expected handler method ${String(methodName)}`);
-      }
-      return Reflect.getMetadata(metadataKey, descriptor.value as object);
-    };
-
-    it('binds SessionAuthGuard only to me while register and login remain public', () => {
+    it('binds SessionAuthGuard only to me while register, login, and logout remain public', () => {
       const controllerGuards: unknown = Reflect.getMetadata(
         GUARDS_METADATA,
         AuthController,
       );
       const registerGuards = getHandlerMetadata(GUARDS_METADATA, 'register');
       const loginGuards = getHandlerMetadata(GUARDS_METADATA, 'login');
+      const logoutGuards = getHandlerMetadata(GUARDS_METADATA, 'logout');
       const meGuards = getHandlerMetadata(GUARDS_METADATA, 'me');
 
       expect(controllerGuards).toBeUndefined();
       expect(registerGuards).toBeUndefined();
       expect(loginGuards).toBeUndefined();
+      expect(logoutGuards).toBeUndefined();
       expect(meGuards).toEqual([SessionAuthGuard]);
     });
 
@@ -163,6 +175,121 @@ describe('AuthController', () => {
       const meHeaders = getHandlerMetadata(HEADERS_METADATA, 'me');
 
       expect(meHeaders).toEqual([{ name: 'Cache-Control', value: 'no-store' }]);
+    });
+  });
+
+  describe('logout', () => {
+    it('calls end() with the request, then clears um6pgram.sid with no return data', async () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      sessionService.end.mockResolvedValue(undefined);
+      const clearCookie = vi.fn();
+      const res = { clearCookie } as unknown as Response;
+
+      const result = await controller.logout(mockReq, res);
+
+      expect(sessionService.end).toHaveBeenCalledTimes(1);
+      expect(sessionService.end).toHaveBeenCalledWith(mockReq);
+      expect(clearCookie).toHaveBeenCalledTimes(1);
+      expect(clearCookie).toHaveBeenCalledWith('um6pgram.sid', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: false,
+      });
+      expect(sessionService.end.mock.invocationCallOrder[0]).toBeLessThan(
+        clearCookie.mock.invocationCallOrder[0],
+      );
+      expect(result).toBeUndefined();
+    });
+
+    it('keeps the cookie uncleared and stays pending while end() is pending', async () => {
+      let resolveSessionEnd!: () => void;
+      const delayedEndPromise = new Promise<void>((resolve) => {
+        resolveSessionEnd = resolve;
+      });
+      sessionService.end.mockReturnValue(delayedEndPromise);
+
+      const clearCookie = vi.fn();
+      const res = { clearCookie } as unknown as Response;
+
+      let logoutFinished = false;
+      const logoutPromise = controller.logout(mockReq, res).then((value) => {
+        logoutFinished = true;
+        return value;
+      });
+
+      await new Promise((r) => setTimeout(r, 15));
+      expect(logoutFinished).toBe(false);
+      expect(clearCookie).not.toHaveBeenCalled();
+
+      resolveSessionEnd();
+      const result = await logoutPromise;
+
+      expect(logoutFinished).toBe(true);
+      expect(clearCookie).toHaveBeenCalledTimes(1);
+      expect(result).toBeUndefined();
+    });
+
+    it('propagates an end() error and does not clear the cookie', async () => {
+      const endError = new Error('Database error during session destroy');
+      sessionService.end.mockRejectedValue(endError);
+      const clearCookie = vi.fn();
+      const res = { clearCookie } as unknown as Response;
+
+      await expect(controller.logout(mockReq, res)).rejects.toThrow(endError);
+      expect(clearCookie).not.toHaveBeenCalled();
+    });
+
+    it('uses secure: false in development and secure: true in production without maxAge or expires', async () => {
+      sessionService.end.mockResolvedValue(undefined);
+
+      vi.stubEnv('NODE_ENV', 'development');
+      const devClearCookie = vi.fn();
+      await controller.logout(mockReq, {
+        clearCookie: devClearCookie,
+      } as unknown as Response);
+
+      expect(devClearCookie).toHaveBeenCalledWith('um6pgram.sid', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: false,
+      });
+      const devOptions = devClearCookie.mock.calls[0]?.[1] as Record<
+        string,
+        unknown
+      >;
+      expect(devOptions).not.toHaveProperty('maxAge');
+      expect(devOptions).not.toHaveProperty('expires');
+
+      vi.stubEnv('NODE_ENV', 'production');
+      const prodClearCookie = vi.fn();
+      await controller.logout(mockReq, {
+        clearCookie: prodClearCookie,
+      } as unknown as Response);
+
+      expect(prodClearCookie).toHaveBeenCalledWith('um6pgram.sid', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: true,
+      });
+      const prodOptions = prodClearCookie.mock.calls[0]?.[1] as Record<
+        string,
+        unknown
+      >;
+      expect(prodOptions).not.toHaveProperty('maxAge');
+      expect(prodOptions).not.toHaveProperty('expires');
+    });
+
+    it('sets status 204 and Cache-Control: no-store on logout', () => {
+      const logoutStatus = getHandlerMetadata(HTTP_CODE_METADATA, 'logout');
+      const logoutHeaders = getHandlerMetadata(HEADERS_METADATA, 'logout');
+
+      expect(logoutStatus).toBe(204);
+      expect(logoutHeaders).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
     });
   });
 });
