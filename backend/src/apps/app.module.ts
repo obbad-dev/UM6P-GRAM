@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { ChatModule } from '../chat/chat.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { UsersModule } from '../users/users.module.js';
 
 @Module({
-  imports: [PrismaModule, ChatModule, AuthModule],
+  imports: [PrismaModule, ChatModule, AuthModule, UsersModule],
 })
 export class AppModule {}
