@@ -6,30 +6,16 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { hasPrismaErrorCode } from '../prisma/prisma-error.js';
+import { isValidIntId } from '../common/int-id.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
-
-const INT_MAX = 2147483647;
-
-function hasPrismaErrorCode(error: unknown, code: string): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === code
-  );
-}
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getProfile(userId: number) {
-    if (
-      typeof userId !== 'number' ||
-      !Number.isInteger(userId) ||
-      userId < 1 ||
-      userId > INT_MAX
-    ) {
+    if (!isValidIntId(userId)) {
       throw new BadRequestException('Invalid user ID');
     }
 
@@ -50,12 +36,7 @@ export class UsersService {
   }
 
   async updateProfile(userId: number | undefined, dto: UpdateProfileDto) {
-    if (
-      typeof userId !== 'number' ||
-      !Number.isInteger(userId) ||
-      userId < 1 ||
-      userId > INT_MAX
-    ) {
+    if (!isValidIntId(userId)) {
       throw new UnauthorizedException('Authentication required');
     }
 
