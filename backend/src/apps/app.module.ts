@@ -4,8 +4,16 @@ import { ChatModule } from '../chat/chat.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { FriendsModule } from '../friends/friends.module.js';
+import { PostsModule } from '../posts/posts.module.js';
 
 @Module({
-  imports: [PrismaModule, ChatModule, AuthModule, UsersModule, FriendsModule],
+  imports: [
+    PrismaModule, 
+    ChatModule,
+    AuthModule, 
+    UsersModule, 
+    FriendsModule,
+    PostsModule,
+  ],
 })
 export class AppModule {}
