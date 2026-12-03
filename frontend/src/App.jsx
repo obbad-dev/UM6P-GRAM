@@ -4,6 +4,7 @@ import Login from './pages/login'
 import Register from './pages/register'
 import Sidebar from './components/Sidebar'
 import PageHeader from './components/PageHeader'
+import Feed from './pages/feed'
 import './App.css'
 
 function App() {
@@ -27,15 +28,8 @@ function App() {
             </div>
           }
         >
-          <Route
-            path="/feed"
-            element={
-              <PageHeader
-                title="Campus feed"
-                subtitle="A little of everything, from everyone."
-              />
-            }
-          />
+           <Route path="/feed" element={<Feed />} />
+            
 
           <Route
             path="/friends"
