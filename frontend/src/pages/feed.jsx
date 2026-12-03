@@ -3,6 +3,7 @@ import PageHeader from '../components/PageHeader'
 import FeedControls from '../components/FeedControls'
 import PostCard from '../components/PostCard'
 import campusPhoto from '../assets/campus-photo.jpg'
+import ContentLayout from '../components/ContentLayout'
 import './feed.css'
 
 const initialPosts = [
@@ -73,7 +74,7 @@ export default function Feed() {
         subtitle="A little of everything, from everyone."
       />
 
-      <div className="feed-container">
+      <ContentLayout className="feed-container">
         <section className="feed-column" aria-label="Campus posts">
           <FeedControls
             search={search}
@@ -92,7 +93,7 @@ export default function Feed() {
             <p role="status">No posts match your search or filter.</p>
           )}
         </section>
-      </div>
+      </ContentLayout>
     </>
   )
 }
