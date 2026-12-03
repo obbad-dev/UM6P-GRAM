@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ParseIntPipe,
   RequestMethod,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   GUARDS_METADATA,
@@ -14,15 +15,18 @@ import {
   PATH_METADATA,
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants.js';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import type { Request } from 'express';
 import { FriendsController } from './friends.controller.js';
 import { FriendsService } from './friends.service.js';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
+import { ListFriendsQueryDto } from './dto/list-friends-query.dto.js';
 
-type FriendHandlerName = 'addFriend' | 'removeFriend';
+type FriendMutationHandlerName = 'addFriend' | 'removeFriend';
+type FriendServiceMethodName = FriendMutationHandlerName | 'listFriends';
 
 const ENDPOINTS: Array<{
-  methodName: FriendHandlerName;
+  methodName: FriendMutationHandlerName;
   httpMethod: RequestMethod;
   httpLabel: string;
 }> = [
@@ -36,12 +40,13 @@ const ENDPOINTS: Array<{
 
 describe('FriendsController', () => {
   let controller: FriendsController;
-  let friendsService: Record<FriendHandlerName, ReturnType<typeof vi.fn>>;
+  let friendsService: Record<FriendServiceMethodName, ReturnType<typeof vi.fn>>;
 
   beforeEach(() => {
     friendsService = {
       addFriend: vi.fn(),
       removeFriend: vi.fn(),
+      listFriends: vi.fn(),
     };
 
     controller = new FriendsController(
@@ -160,4 +165,125 @@ describe('FriendsController', () => {
       });
     },
   );
+
+  describe('GET /friends (listFriends)', () => {
+    const mockListResult = {
+      items: [
+        {
+          id: 5,
+          username: 'sara',
+          createdAt: new Date('2026-11-20T00:00:00.000Z'),
+        },
+      ],
+      nextCursor: 120,
+    };
+
+    it('forwards the session caller ID and omitted cursor as undefined and returns the service result', async () => {
+      friendsService.listFriends.mockResolvedValue(mockListResult);
+      const request = { session: { userId: 73 } } as Request;
+      const query = new ListFriendsQueryDto();
+
+      const result = await controller.listFriends(request, query);
+
+      expect(friendsService.listFriends).toHaveBeenCalledTimes(1);
+      expect(friendsService.listFriends).toHaveBeenCalledWith(73, undefined);
+      expect(result).toBe(mockListResult);
+    });
+
+    it('forwards the session caller ID and provided afterId cursor and returns the service result', async () => {
+      const lastPageResult = { items: mockListResult.items, nextCursor: null };
+      friendsService.listFriends.mockResolvedValue(lastPageResult);
+      const request = { session: { userId: 73 } } as Request;
+      const query = Object.assign(new ListFriendsQueryDto(), { afterId: 120 });
+
+      const result = await controller.listFriends(request, query);
+
+      expect(friendsService.listFriends).toHaveBeenCalledTimes(1);
+      expect(friendsService.listFriends).toHaveBeenCalledWith(73, 120);
+      expect(result).toBe(lastPageResult);
+    });
+
+    it.each([
+      ['missing session', {} as Request],
+      ['missing userId in session', { session: {} } as Request],
+    ])(
+      'forwards undefined caller ID when request has %s',
+      async (_, request) => {
+        friendsService.listFriends.mockResolvedValue({
+          items: [],
+          nextCursor: null,
+        });
+        const query = Object.assign(new ListFriendsQueryDto(), { afterId: 10 });
+
+        await controller.listFriends(request, query);
+
+        expect(friendsService.listFriends).toHaveBeenCalledTimes(1);
+        expect(friendsService.listFriends).toHaveBeenCalledWith(undefined, 10);
+      },
+    );
+
+    it.each([
+      [
+        'UnauthorizedException',
+        new UnauthorizedException('Authentication required'),
+      ],
+      ['BadRequestException', new BadRequestException('Invalid cursor ID')],
+      ['unexpected error', new Error('Database unavailable')],
+    ])(
+      'preserves %s rejections from the service unchanged',
+      async (_, serviceError) => {
+        friendsService.listFriends.mockRejectedValue(serviceError);
+        const request = { session: { userId: 1 } } as Request;
+
+        await expect(
+          controller.listFriends(request, new ListFriendsQueryDto()),
+        ).rejects.toBe(serviceError);
+      },
+    );
+
+    it('configures GET /, SessionAuthGuard, Cache-Control: no-store, @Req(), and whole @Query() DTO metadata', () => {
+      const controllerPath: unknown = Reflect.getMetadata(
+        PATH_METADATA,
+        FriendsController,
+      );
+      const descriptor = Object.getOwnPropertyDescriptor(
+        FriendsController.prototype,
+        'listFriends',
+      );
+      if (!descriptor || typeof descriptor.value !== 'function') {
+        throw new Error('Expected listFriends method on FriendsController');
+      }
+      const handler = descriptor.value as object;
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        FriendsController,
+        'listFriends',
+      ) as Record<string, { index?: number; data?: unknown }>;
+
+      expect(controllerPath).toBe('friends');
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('/');
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.GET,
+      );
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          'design:paramtypes',
+          FriendsController.prototype,
+          'listFriends',
+        ),
+      ).toEqual([Object, ListFriendsQueryDto]);
+
+      expect(Object.keys(routeArgs)).toHaveLength(2);
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.QUERY}:1`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.QUERY}:1`].data).toBeUndefined();
+    });
+  });
 });

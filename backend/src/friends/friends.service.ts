@@ -23,28 +23,31 @@ export interface FriendsListResult {
 
 @Injectable()
 export class FriendsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async addFriend(callerId: number | undefined, friendId: number): Promise<void> {
-    this.assertValidCallerAndTarget(
-      callerId,
+    const validCallerId = this.requireCallerId(callerId);
+    this.requireValidTargetId(
+      validCallerId,
       friendId,
       'Cannot add yourself as a friend',
     );
-    await this.assertCallerExists(callerId);
 
-    if (!(await this.userExists(friendId))) {
+    await this.requireCallerExists(validCallerId);
+
+    const targetExists = await this.userExists(friendId);
+    if (!targetExists) {
       throw new NotFoundException('User not found');
     }
 
     try {
       await this.prisma.friend.createMany({
-        data: [{ userId: callerId, friendId }],
+        data: [{ userId: validCallerId, friendId }],
         skipDuplicates: true,
       });
     } catch (error) {
       if (hasPrismaErrorCode(error, 'P2003')) {
-        await this.assertCallerExists(callerId);
+        await this.requireCallerExists(validCallerId);
         throw new NotFoundException('User not found');
       }
       throw error;
@@ -52,41 +55,48 @@ export class FriendsService {
   }
 
   async removeFriend(callerId: number | undefined, friendId: number): Promise<void> {
-    this.assertValidCallerAndTarget(
-      callerId,
+    const validCallerId = this.requireCallerId(callerId);
+    this.requireValidTargetId(
+      validCallerId,
       friendId,
       'Cannot remove yourself as a friend',
     );
-    await this.assertCallerExists(callerId);
+
+    await this.requireCallerExists(validCallerId);
 
     await this.prisma.friend.deleteMany({
       where: {
-        userId: callerId,
+        userId: validCallerId,
         friendId,
       },
     });
   }
 
   async listFriends(
-    callerId?: number,
+    callerId: number | undefined,
     afterId?: number,
   ): Promise<FriendsListResult> {
-    
-    this.assertValidCallerId(callerId);
+
+    const validCallerId = this.requireCallerId(callerId);
 
     if (afterId !== undefined && !isValidIntId(afterId)) {
       throw new BadRequestException('Invalid cursor ID');
     }
 
-    await this.assertCallerExists(callerId);
+    await this.requireCallerExists(validCallerId);
+
+    const where: { 
+      userId: number; 
+      id?: { gt: number }
+    } = { userId: validCallerId };
+
+    if (afterId !== undefined) {
+      where.id = { gt: afterId };
+    }
 
     const rows = await this.prisma.friend.findMany({
-      where: {
-        userId: callerId,
-        ...(afterId !== undefined ? { id: { gt: afterId } } : {}),
-      },
+      where,
       orderBy: { id: 'asc' },
-      // Fetch one extra row to detect whether another page exists.
       take: FRIENDS_PAGE_SIZE + 1,
       select: {
         id: true,
@@ -101,41 +111,41 @@ export class FriendsService {
     });
 
     const hasMore = rows.length > FRIENDS_PAGE_SIZE;
-    const pageRows = hasMore ? rows.slice(0, FRIENDS_PAGE_SIZE) : rows;
-    const lastRow = pageRows.at(-1);
+    const pageRows = rows.slice(0, FRIENDS_PAGE_SIZE);
+    const items = pageRows.map((row) => row.friend);
 
-    return {
-      items: pageRows.map((row) => row.friend),
-      nextCursor: hasMore && lastRow ? lastRow.id : null,
-    };
+    let nextCursor: number | null = null;
+    if (hasMore) {
+      const lastRow = pageRows[pageRows.length - 1];
+      nextCursor = lastRow.id;
+    }
+    
+    return { items, nextCursor };
   }
 
-  private assertValidCallerId(
-    callerId: number | undefined,
-  ): asserts callerId is number {
+  private requireCallerId(callerId: number | undefined): number {
     if (!isValidIntId(callerId)) {
       throw new UnauthorizedException('Authentication required');
     }
+    return callerId;
   }
 
-  private assertValidCallerAndTarget(
-    callerId: number | undefined,
+  private requireValidTargetId(
+    callerId: number,
     friendId: number,
     selfMessage: string,
-  ): asserts callerId is number {
-    this.assertValidCallerId(callerId);
-
+  ): void {
     if (!isValidIntId(friendId)) {
       throw new BadRequestException('Invalid user ID');
     }
-
     if (callerId === friendId) {
       throw new BadRequestException(selfMessage);
     }
   }
 
-  private async assertCallerExists(callerId: number): Promise<void> {
-    if (!(await this.userExists(callerId))) {
+  private async requireCallerExists(callerId: number): Promise<void> {
+    const exists = await this.userExists(callerId);
+    if (!exists) {
       throw new UnauthorizedException('Authentication required');
     }
   }
