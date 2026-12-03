@@ -1,0 +1,14 @@
+.content-layout {
+	display: flex;
+	align-items: flex-start;
+	/* max-width: 1300px; */
+	margin: 30px auto;
+	padding: 0 30px;
+	gap: 32px;
+	box-sizing: border-box;
+}
+
+.content-layout-main {
+	flex: 1;
+	min-width: 0;
+}
