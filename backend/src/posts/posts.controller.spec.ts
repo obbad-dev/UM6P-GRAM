@@ -84,6 +84,8 @@ describe('PostsController', () => {
       getPost: ReturnType<typeof vi.fn>;
       updatePost: ReturnType<typeof vi.fn>;
       deletePost: ReturnType<typeof vi.fn>;
+      likePost: ReturnType<typeof vi.fn>;
+      unlikePost: ReturnType<typeof vi.fn>;
     };
 
     const mockCreatedPost: CreatedPost = {
@@ -108,6 +110,8 @@ describe('PostsController', () => {
         getPost: vi.fn(),
         updatePost: vi.fn(),
         deletePost: vi.fn(),
+        likePost: vi.fn(),
+        unlikePost: vi.fn(),
       };
       controller = new PostsController(postsService as unknown as PostsService);
     });
@@ -429,6 +433,138 @@ describe('PostsController', () => {
         pipes: [ParseIntPipe],
       });
     });
+
+    it('forwards session caller ID and parsed post ID to postsService.likePost and returns void', async () => {
+      postsService.likePost.mockResolvedValueOnce(undefined);
+      const req = { session: { userId: 7 } } as Request;
+
+      const result = await controller.likePost(req, 42);
+
+      expect(postsService.likePost).toHaveBeenCalledTimes(1);
+      expect(postsService.likePost).toHaveBeenCalledWith(7, 42);
+      expect(result).toBeUndefined();
+    });
+
+    it('forwards undefined caller ID to postsService.likePost when session is missing', async () => {
+      postsService.likePost.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+
+      await expect(
+        controller.likePost({} as Request, 42),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(postsService.likePost).toHaveBeenCalledWith(undefined, 42);
+    });
+
+    it('propagates NotFoundException from postsService.likePost unchanged', async () => {
+      postsService.likePost.mockRejectedValueOnce(
+        new NotFoundException('Post not found'),
+      );
+
+      await expect(
+        controller.likePost({ session: { userId: 7 } } as Request, 404),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('configures PUT /posts/:id/like with 204 status, SessionAuthGuard, no-store header, ParseIntPipe, and parameter metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'likePost',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.PUT,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':id/like');
+      expect(Reflect.getMetadata(HTTP_CODE_METADATA, handler)).toBe(204);
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'likePost',
+        ),
+      ).toEqual([Object, Number]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'likePost',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.PARAM}:1`]).toMatchObject({
+        data: 'id',
+        pipes: [ParseIntPipe],
+      });
+    });
+
+    it('forwards session caller ID and parsed post ID to postsService.unlikePost and returns void', async () => {
+      postsService.unlikePost.mockResolvedValueOnce(undefined);
+      const req = { session: { userId: 7 } } as Request;
+
+      const result = await controller.unlikePost(req, 42);
+
+      expect(postsService.unlikePost).toHaveBeenCalledTimes(1);
+      expect(postsService.unlikePost).toHaveBeenCalledWith(7, 42);
+      expect(result).toBeUndefined();
+    });
+
+    it('forwards undefined caller ID to postsService.unlikePost when session is missing', async () => {
+      postsService.unlikePost.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+
+      await expect(
+        controller.unlikePost({} as Request, 42),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(postsService.unlikePost).toHaveBeenCalledWith(undefined, 42);
+    });
+
+    it('configures DELETE /posts/:id/like with 204 status, SessionAuthGuard, no-store header, ParseIntPipe, and parameter metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'unlikePost',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.DELETE,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':id/like');
+      expect(Reflect.getMetadata(HTTP_CODE_METADATA, handler)).toBe(204);
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'unlikePost',
+        ),
+      ).toEqual([Object, Number]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'unlikePost',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.PARAM}:1`]).toMatchObject({
+        data: 'id',
+        pipes: [ParseIntPipe],
+      });
+    });
   });
 
   describe('HTTP posts flow', () => {
@@ -448,6 +584,7 @@ describe('PostsController', () => {
         delete: ReturnType<typeof vi.fn>;
       };
       like: {
+        createMany: ReturnType<typeof vi.fn>;
         deleteMany: ReturnType<typeof vi.fn>;
       };
       upload: {
@@ -468,6 +605,12 @@ describe('PostsController', () => {
     const sendDeletePost = (id: string) =>
       request(app?.getHttpServer() as Server).delete(`/posts/${id}`);
 
+    const sendLikePost = (id: string) =>
+      request(app?.getHttpServer() as Server).put(`/posts/${id}/like`);
+
+    const sendUnlikePost = (id: string) =>
+      request(app?.getHttpServer() as Server).delete(`/posts/${id}/like`);
+
     beforeAll(async () => {
       tempDir = await mkdtemp(path.join(os.tmpdir(), 'posts-controller-'));
       process.env.UPLOADS_DIR = tempDir;
@@ -483,6 +626,7 @@ describe('PostsController', () => {
           delete: vi.fn(),
         },
         like: {
+          createMany: vi.fn(),
           deleteMany: vi.fn(),
         },
         upload: {
@@ -589,6 +733,8 @@ describe('PostsController', () => {
       );
       fakePrisma.post.delete.mockReset();
       fakePrisma.post.delete.mockResolvedValue({ id: 42 });
+      fakePrisma.like.createMany.mockReset();
+      fakePrisma.like.createMany.mockResolvedValue({ count: 1 });
       fakePrisma.like.deleteMany.mockReset();
       fakePrisma.like.deleteMany.mockResolvedValue({ count: 0 });
       fakePrisma.upload.deleteMany.mockReset();
@@ -991,5 +1137,119 @@ describe('PostsController', () => {
       expect(response.status).toBe(404);
       expect(await readdir(tempDir)).toEqual([storedKey]);
     });
+
+    it('returns 204 with empty body on first and repeated PUT /posts/:id/like', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique
+        .mockResolvedValueOnce({ id: 42 })
+        .mockResolvedValueOnce({ id: 42 });
+      fakePrisma.like.createMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 });
+
+      const firstResponse = await sendLikePost('42');
+      const secondResponse = await sendLikePost('42');
+
+      expect(firstResponse.status).toBe(204);
+      expect(firstResponse.text).toBe('');
+      expect(firstResponse.headers['cache-control']).toBe('no-store');
+
+      expect(secondResponse.status).toBe(204);
+      expect(secondResponse.text).toBe('');
+      expect(secondResponse.headers['cache-control']).toBe('no-store');
+
+      expect(fakePrisma.like.createMany).toHaveBeenCalledTimes(2);
+      expect(fakePrisma.like.createMany).toHaveBeenNthCalledWith(1, {
+        data: [{ userId: callerId, postId: 42 }],
+        skipDuplicates: true,
+      });
+      expect(fakePrisma.like.createMany).toHaveBeenNthCalledWith(2, {
+        data: [{ userId: callerId, postId: 42 }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('returns 401 on PUT /posts/:id/like when there is no valid session', async () => {
+      const response = await sendLikePost('42');
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+    });
+
+    it.each(['abc', '0', '-1'])(
+      'returns 400 on PUT /posts/%s/like when signed in with invalid post ID',
+      async (invalidId) => {
+        sessionUserId = callerId;
+
+        const response = await sendLikePost(invalidId);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 404 on PUT /posts/:id/like when post is missing', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      const response = await sendLikePost('404');
+
+      expect(response.status).toBe(404);
+      expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+    });
+
+    it('returns 204 with empty body on first removal, repeated removal, and missing post for DELETE /posts/:id/like', async () => {
+      sessionUserId = callerId;
+      fakePrisma.like.deleteMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+
+      const firstResponse = await sendUnlikePost('42');
+      const secondResponse = await sendUnlikePost('42');
+      const missingPostResponse = await sendUnlikePost('999999');
+
+      for (const response of [
+        firstResponse,
+        secondResponse,
+        missingPostResponse,
+      ]) {
+        expect(response.status).toBe(204);
+        expect(response.text).toBe('');
+        expect(response.headers['cache-control']).toBe('no-store');
+      }
+
+      expect(fakePrisma.like.deleteMany).toHaveBeenCalledTimes(3);
+      expect(fakePrisma.like.deleteMany).toHaveBeenNthCalledWith(1, {
+        where: { userId: callerId, postId: 42 },
+      });
+      expect(fakePrisma.like.deleteMany).toHaveBeenNthCalledWith(2, {
+        where: { userId: callerId, postId: 42 },
+      });
+      expect(fakePrisma.like.deleteMany).toHaveBeenNthCalledWith(3, {
+        where: { userId: callerId, postId: 999_999 },
+      });
+    });
+
+    it('returns 401 on DELETE /posts/:id/like when there is no valid session', async () => {
+      const response = await sendUnlikePost('42');
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it.each(['abc', '0', '-1'])(
+      'returns 400 on DELETE /posts/%s/like when signed in with invalid post ID',
+      async (invalidId) => {
+        sessionUserId = callerId;
+
+        const response = await sendUnlikePost(invalidId);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
+      },
+    );
   });
 });

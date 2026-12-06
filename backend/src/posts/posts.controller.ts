@@ -9,6 +9,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Req,
   UploadedFile,
   UseGuards,
@@ -75,5 +76,27 @@ export class PostsController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
     return this.postsService.deletePost(req.session?.userId, id);
+  }
+
+  @Put(':id/like')
+  @HttpCode(204)
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  likePost(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    return this.postsService.likePost(req.session?.userId, id);
+  }
+
+  @Delete(':id/like')
+  @HttpCode(204)
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  unlikePost(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    return this.postsService.unlikePost(req.session?.userId, id);
   }
 }

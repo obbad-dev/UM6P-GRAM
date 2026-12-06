@@ -1111,3 +1111,401 @@ describe('PostsService - deletePost', () => {
     });
   });
 });
+
+describe('PostsService - likePost', () => {
+  let service: PostsService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    post: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    like: {
+      createMany: ReturnType<typeof vi.fn>;
+    };
+  };
+  let fakeFileStorage: {
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+  };
+
+  const callerId = 7;
+  const otherCallerId = 99;
+
+  beforeEach(() => {
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: callerId }),
+      },
+      post: {
+        findUnique: vi.fn().mockResolvedValue({ id: 42 }),
+      },
+      like: {
+        createMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    fakeFileStorage = {
+      save: vi.fn(),
+      remove: vi.fn(),
+    };
+
+    service = new PostsService(
+      fakePrisma as unknown as PrismaService,
+      fakeFileStorage as unknown as PostFileStorageService,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('caller, postId, and existence checks', () => {
+    it.each([
+      ['undefined', undefined],
+      ['null', null as unknown as number],
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 7.5],
+      ['NaN', Number.NaN],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '7' as unknown as number],
+    ])(
+      'throws 401 for invalid caller ID (%s) before validating postId or querying DB',
+      async (_, invalidCallerId) => {
+        await expect(
+          service.likePost(invalidCallerId, -1),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 42.5],
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '42' as unknown as number],
+      ['null', null as unknown as number],
+      ['undefined', undefined as unknown as number],
+    ])(
+      'throws 400 for invalid postId (%s) before any database calls',
+      async (_, invalidPostId) => {
+        await expect(
+          service.likePost(callerId, invalidPostId),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('throws 401 when caller is missing before checking post or inserting like', async () => {
+      fakePrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.likePost(callerId, 42)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: callerId },
+        select: { id: true },
+      });
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 "Post not found" when the post does not exist before inserting like', async () => {
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      try {
+        await service.likePost(callerId, 404);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 404 },
+        select: { id: true },
+      });
+      expect(fakePrisma.like.createMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('inserting likes and P2003 handling', () => {
+    it('inserts a like with skipDuplicates and resolves void in order', async () => {
+      await expect(service.likePost(callerId, 42)).resolves.toBeUndefined();
+
+      expect(
+        fakePrisma.user.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.post.findUnique.mock.invocationCallOrder[0]);
+      expect(
+        fakePrisma.post.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.like.createMany.mock.invocationCallOrder[0]);
+
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 42 },
+        select: { id: true },
+      });
+      expect(fakePrisma.like.createMany).toHaveBeenCalledWith({
+        data: [{ userId: callerId, postId: 42 }],
+        skipDuplicates: true,
+      });
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('succeeds when the same user likes the post again (count: 0)', async () => {
+      fakePrisma.like.createMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(service.likePost(callerId, 42)).resolves.toBeUndefined();
+      expect(fakePrisma.like.createMany).toHaveBeenCalledWith({
+        data: [{ userId: callerId, postId: 42 }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('uses callerId so another user creates a separate like on the same post', async () => {
+      fakePrisma.user.findUnique.mockResolvedValueOnce({ id: otherCallerId });
+
+      await expect(
+        service.likePost(otherCallerId, 42),
+      ).resolves.toBeUndefined();
+
+      expect(fakePrisma.like.createMany).toHaveBeenCalledWith({
+        data: [{ userId: otherCallerId, postId: 42 }],
+        skipDuplicates: true,
+      });
+    });
+
+    it.each([1, 2_147_483_647])(
+      'accepts boundary valid postId %i',
+      async (validPostId) => {
+        fakePrisma.post.findUnique.mockResolvedValueOnce({ id: validPostId });
+
+        await expect(
+          service.likePost(callerId, validPostId),
+        ).resolves.toBeUndefined();
+
+        expect(fakePrisma.like.createMany).toHaveBeenCalledWith({
+          data: [{ userId: callerId, postId: validPostId }],
+          skipDuplicates: true,
+        });
+      },
+    );
+
+    it('throws 401 on P2003 when caller disappeared before insert', async () => {
+      fakePrisma.user.findUnique
+        .mockResolvedValueOnce({ id: callerId })
+        .mockResolvedValueOnce(null);
+      fakePrisma.like.createMany.mockRejectedValueOnce({ code: 'P2003' });
+
+      await expect(service.likePost(callerId, 42)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledTimes(2);
+    });
+
+    it('throws 404 "Post not found" on P2003 when caller still exists', async () => {
+      fakePrisma.user.findUnique
+        .mockResolvedValueOnce({ id: callerId })
+        .mockResolvedValueOnce({ id: callerId });
+      fakePrisma.like.createMany.mockRejectedValueOnce({ code: 'P2003' });
+
+      try {
+        await service.likePost(callerId, 42);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledTimes(2);
+    });
+
+    it('rethrows non-P2003 errors unchanged without rechecking caller', async () => {
+      const dbError = new Error('Database insert failed');
+      fakePrisma.like.createMany.mockRejectedValueOnce(dbError);
+
+      await expect(service.likePost(callerId, 42)).rejects.toBe(dbError);
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe('PostsService - unlikePost', () => {
+  let service: PostsService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    post: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    like: {
+      deleteMany: ReturnType<typeof vi.fn>;
+    };
+  };
+  let fakeFileStorage: {
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+  };
+
+  const callerId = 7;
+
+  beforeEach(() => {
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: callerId }),
+      },
+      post: {
+        findUnique: vi.fn(),
+      },
+      like: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    fakeFileStorage = {
+      save: vi.fn(),
+      remove: vi.fn(),
+    };
+
+    service = new PostsService(
+      fakePrisma as unknown as PrismaService,
+      fakeFileStorage as unknown as PostFileStorageService,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('caller and postId checks', () => {
+    it.each([
+      ['undefined', undefined],
+      ['null', null as unknown as number],
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 7.5],
+      ['NaN', Number.NaN],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '7' as unknown as number],
+    ])(
+      'throws 401 for invalid caller ID (%s) before validating postId or querying DB',
+      async (_, invalidCallerId) => {
+        await expect(
+          service.unlikePost(invalidCallerId, -1),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 42.5],
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '42' as unknown as number],
+      ['null', null as unknown as number],
+      ['undefined', undefined as unknown as number],
+    ])(
+      'throws 400 for invalid postId (%s) before any database calls',
+      async (_, invalidPostId) => {
+        await expect(
+          service.unlikePost(callerId, invalidPostId),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('throws 401 when caller is missing before deleting likes', async () => {
+      fakePrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.unlikePost(callerId, 42)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: callerId },
+        select: { id: true },
+      });
+      expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('removing likes', () => {
+    it('deletes only the caller like for postId without querying post existence and resolves void', async () => {
+      await expect(service.unlikePost(callerId, 42)).resolves.toBeUndefined();
+
+      expect(
+        fakePrisma.user.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.like.deleteMany.mock.invocationCallOrder[0]);
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.like.deleteMany).toHaveBeenCalledTimes(1);
+      expect(fakePrisma.like.deleteMany).toHaveBeenCalledWith({
+        where: {
+          userId: callerId,
+          postId: 42,
+        },
+      });
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('succeeds when repeating removal or unliking a missing post (count: 0)', async () => {
+      fakePrisma.like.deleteMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        service.unlikePost(callerId, 999_999),
+      ).resolves.toBeUndefined();
+
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.like.deleteMany).toHaveBeenCalledWith({
+        where: {
+          userId: callerId,
+          postId: 999_999,
+        },
+      });
+    });
+
+    it.each([1, 2_147_483_647])(
+      'accepts boundary valid postId %i',
+      async (validPostId) => {
+        await expect(
+          service.unlikePost(callerId, validPostId),
+        ).resolves.toBeUndefined();
+
+        expect(fakePrisma.like.deleteMany).toHaveBeenCalledWith({
+          where: {
+            userId: callerId,
+            postId: validPostId,
+          },
+        });
+      },
+    );
+
+    it('propagates unexpected database errors from caller lookup or deleteMany', async () => {
+      const dbError = new Error('Database delete failed');
+      fakePrisma.like.deleteMany.mockRejectedValueOnce(dbError);
+
+      await expect(service.unlikePost(callerId, 42)).rejects.toBe(dbError);
+    });
+  });
+});

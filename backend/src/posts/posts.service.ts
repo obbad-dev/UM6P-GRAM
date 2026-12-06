@@ -195,6 +195,54 @@ export class PostsService {
     }
   }
 
+  async likePost(
+    callerId: number | undefined,
+    postId: number,
+  ): Promise<void> {
+    const validCallerId = this.requireCallerId(callerId);
+    const validPostId = this.requirePostId(postId);
+
+    await this.requireCallerExists(validCallerId);
+
+    const post = await this.prisma.post.findUnique({
+      where: { id: validPostId },
+      select: { id: true },
+    });
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+
+    try {
+      await this.prisma.like.createMany({
+        data: [{ userId: validCallerId, postId: validPostId }],
+        skipDuplicates: true,
+      });
+    } catch (error) {
+      if (hasPrismaErrorCode(error, 'P2003')) {
+        await this.requireCallerExists(validCallerId);
+        throw new NotFoundException('Post not found');
+      }
+      throw error;
+    }
+  }
+
+  async unlikePost(
+    callerId: number | undefined,
+    postId: number,
+  ): Promise<void> {
+    const validCallerId = this.requireCallerId(callerId);
+    const validPostId = this.requirePostId(postId);
+
+    await this.requireCallerExists(validCallerId);
+
+    await this.prisma.like.deleteMany({
+      where: {
+        userId: validCallerId,
+        postId: validPostId,
+      },
+    });
+  }
+
   private rethrowPostMutationError(error: unknown): never {
     if (hasPrismaErrorCode(error, 'P2025')) {
       throw new NotFoundException('Post not found');
