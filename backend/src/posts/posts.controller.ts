@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
   StreamableFile,
   UploadedFile,
@@ -21,9 +22,11 @@ import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
 import {
   PostsService,
   type CreatedPost,
+  type PostsListResult,
   type SafePost,
 } from './posts.service.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
+import { ListPostsQueryDto } from './dto/list-posts-query.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { PostUploadInterceptor } from './interceptors/post-upload.interceptor.js';
 import {
@@ -45,6 +48,16 @@ export class PostsController {
     @UploadedFile(PostFileValidationPipe) file: PostUploadedFile,
   ): Promise<CreatedPost> {
     return this.postsService.createPost(req.session?.userId, dto, file);
+  }
+
+  @Get()
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  listPosts(
+    @Req() req: Request,
+    @Query() query: ListPostsQueryDto,
+  ): Promise<PostsListResult> {
+    return this.postsService.listPosts(req.session?.userId, query.beforeId);
   }
 
   @Get(':id')

@@ -48,9 +48,11 @@ import { PostsModule } from './posts.module.js';
 import {
   PostsService,
   type CreatedPost,
+  type PostsListResult,
   type SafePost,
 } from './posts.service.js';
 import { CreatePostDto, MAX_POST_CONTENT_LENGTH } from './dto/create-post.dto.js';
+import { ListPostsQueryDto } from './dto/list-posts-query.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { PostUploadInterceptor } from './interceptors/post-upload.interceptor.js';
 import {
@@ -94,6 +96,7 @@ describe('PostsController', () => {
     let controller: PostsController;
     let postsService: {
       createPost: ReturnType<typeof vi.fn>;
+      listPosts: ReturnType<typeof vi.fn>;
       getPost: ReturnType<typeof vi.fn>;
       updatePost: ReturnType<typeof vi.fn>;
       deletePost: ReturnType<typeof vi.fn>;
@@ -121,6 +124,7 @@ describe('PostsController', () => {
     beforeEach(() => {
       postsService = {
         createPost: vi.fn(),
+        listPosts: vi.fn(),
         getPost: vi.fn(),
         updatePost: vi.fn(),
         deletePost: vi.fn(),
@@ -677,6 +681,84 @@ describe('PostsController', () => {
         pipes: [ParseIntPipe],
       });
     });
+
+    it('forwards session caller ID and omitted beforeId to postsService.listPosts', async () => {
+      const mockFeed: PostsListResult = {
+        items: [mockCreatedPost],
+        nextCursor: null,
+      };
+      postsService.listPosts.mockResolvedValueOnce(mockFeed);
+      const req = { session: { userId: 7 } } as Request;
+      const query = new ListPostsQueryDto();
+
+      const result = await controller.listPosts(req, query);
+
+      expect(postsService.listPosts).toHaveBeenCalledTimes(1);
+      expect(postsService.listPosts).toHaveBeenCalledWith(7, undefined);
+      expect(result).toBe(mockFeed);
+    });
+
+    it('forwards session caller ID and provided beforeId to postsService.listPosts', async () => {
+      const mockFeed: PostsListResult = {
+        items: [mockCreatedPost],
+        nextCursor: 101,
+      };
+      postsService.listPosts.mockResolvedValueOnce(mockFeed);
+      const req = { session: { userId: 7 } } as Request;
+      const query = Object.assign(new ListPostsQueryDto(), { beforeId: 42 });
+
+      const result = await controller.listPosts(req, query);
+
+      expect(postsService.listPosts).toHaveBeenCalledWith(7, 42);
+      expect(result).toBe(mockFeed);
+    });
+
+    it('forwards undefined caller ID to postsService.listPosts when session is missing', async () => {
+      postsService.listPosts.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+
+      await expect(
+        controller.listPosts({} as Request, new ListPostsQueryDto()),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(postsService.listPosts).toHaveBeenCalledWith(undefined, undefined);
+    });
+
+    it('configures GET /posts with SessionAuthGuard, no-store header, and runtime ListPostsQueryDto metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'listPosts',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.GET,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('/');
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'listPosts',
+        ),
+      ).toEqual([Object, ListPostsQueryDto]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'listPosts',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.QUERY}:1`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.QUERY}:1`].data).toBeUndefined();
+    });
   });
 
   describe('HTTP posts flow', () => {
@@ -691,6 +773,7 @@ describe('PostsController', () => {
       };
       post: {
         create: ReturnType<typeof vi.fn>;
+        findMany: ReturnType<typeof vi.fn>;
         findUnique: ReturnType<typeof vi.fn>;
         update: ReturnType<typeof vi.fn>;
         delete: ReturnType<typeof vi.fn>;
@@ -707,6 +790,11 @@ describe('PostsController', () => {
 
     const sendCreatePost = () =>
       request(app?.getHttpServer() as Server).post('/posts');
+
+    const sendListPosts = (query?: string) =>
+      request(app?.getHttpServer() as Server).get(
+        query ? `/posts?${query}` : '/posts',
+      );
 
     const sendGetPost = (id: string) =>
       request(app?.getHttpServer() as Server).get(`/posts/${id}`);
@@ -736,6 +824,7 @@ describe('PostsController', () => {
         },
         post: {
           create: vi.fn(),
+          findMany: vi.fn(),
           findUnique: vi.fn(),
           update: vi.fn(),
           delete: vi.fn(),
@@ -808,6 +897,8 @@ describe('PostsController', () => {
             },
           }),
       );
+      fakePrisma.post.findMany.mockReset();
+      fakePrisma.post.findMany.mockResolvedValue([]);
       fakePrisma.post.findUnique.mockReset();
       fakePrisma.post.findUnique.mockResolvedValue({
         id: 42,
@@ -1474,6 +1565,127 @@ describe('PostsController', () => {
       const response = await sendGetPostFile('42');
 
       expect(response.status).toBe(404);
+    });
+
+    it('returns 200, Cache-Control: no-store, and { items, nextCursor } on GET /posts with no query', async () => {
+      sessionUserId = callerId;
+      const rows = Array.from({ length: 21 }, (_, idx) => ({
+        id: 100 - idx,
+        content: `Post ${100 - idx}`,
+        createdAt: new Date('2026-12-06T00:00:00.000Z'),
+        updatedAt: new Date('2026-12-06T00:00:00.000Z'),
+        author: {
+          id: 99,
+          username: 'other_student',
+        },
+        upload: {
+          id: 200 + idx,
+          mimeType: 'image/png',
+          sizeBytes: VALID_PNG.length,
+        },
+      }));
+      fakePrisma.post.findMany.mockResolvedValueOnce(rows);
+
+      const response = await sendListPosts();
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body.items).toHaveLength(20);
+      expect(response.body.items[0].id).toBe(100);
+      expect(response.body.items[19].id).toBe(81);
+      expect(response.body.nextCursor).toBe(81);
+      expect(fakePrisma.post.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {},
+          orderBy: { id: 'desc' },
+          take: 21,
+        }),
+      );
+    });
+
+    it('returns 200 and only IDs below 42 on GET /posts?beforeId=42 when signed in', async () => {
+      sessionUserId = callerId;
+      const rows = [41, 35].map((id) => ({
+        id,
+        content: `Post ${id}`,
+        createdAt: new Date('2026-12-06T00:00:00.000Z'),
+        updatedAt: new Date('2026-12-06T00:00:00.000Z'),
+        author: {
+          id: 99,
+          username: 'other_student',
+        },
+        upload: null,
+      }));
+      fakePrisma.post.findMany.mockResolvedValueOnce(rows);
+
+      const response = await sendListPosts('beforeId=42');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body).toEqual({
+        items: [
+          {
+            id: 41,
+            content: 'Post 41',
+            createdAt: '2026-12-06T00:00:00.000Z',
+            updatedAt: '2026-12-06T00:00:00.000Z',
+            author: { id: 99, username: 'other_student' },
+            upload: null,
+          },
+          {
+            id: 35,
+            content: 'Post 35',
+            createdAt: '2026-12-06T00:00:00.000Z',
+            updatedAt: '2026-12-06T00:00:00.000Z',
+            author: { id: 99, username: 'other_student' },
+            upload: null,
+          },
+        ],
+        nextCursor: null,
+      });
+      for (const item of response.body.items as Array<{ id: number }>) {
+        expect(item.id).toBeLessThan(42);
+      }
+      expect(fakePrisma.post.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { lt: 42 } },
+          orderBy: { id: 'desc' },
+          take: 21,
+        }),
+      );
+    });
+
+    it.each(['abc', '0', '-1', '1.5', '2147483648'])(
+      'returns 400 on GET /posts?beforeId=%s when signed in with invalid cursor',
+      async (badCursor) => {
+        sessionUserId = callerId;
+
+        const response = await sendListPosts(`beforeId=${badCursor}`);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['callerId=4', 'beforeId=42&callerId=4', 'q=campus', 'beforeId=7&q=campus'])(
+      'returns 400 on GET /posts?%s when unexpected query field is sent',
+      async (query) => {
+        sessionUserId = callerId;
+
+        const response = await sendListPosts(query);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 401 on GET /posts when there is no valid session', async () => {
+      const response = await sendListPosts();
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
     });
   });
 });
