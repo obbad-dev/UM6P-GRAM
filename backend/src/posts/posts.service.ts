@@ -1,7 +1,148 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { hasPrismaErrorCode } from '../prisma/prisma-error.js';
+import { isValidIntId } from '../common/int-id.js';
+import type { CreatePostDto } from './dto/create-post.dto.js';
+import type { PostUploadedFile } from './pipes/post-file-validation.pipe.js';
+import { PostFileStorageService } from './storage/post-file-storage.service.js';
+
+const SAFE_POST_SELECT = {
+  id: true,
+  content: true,
+  createdAt: true,
+  updatedAt: true,
+  author: {
+    select: {
+      id: true,
+      username: true,
+    },
+  },
+  upload: {
+    select: {
+      id: true,
+      mimeType: true,
+      sizeBytes: true,
+    },
+  },
+} as const;
+
+export interface SafePost {
+  id: number;
+  content: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  author: {
+    id: number;
+    username: string;
+  };
+  upload: {
+    id: number;
+    mimeType: string;
+    sizeBytes: number;
+  } | null;
+}
+
+export type CreatedPost = SafePost;
 
 @Injectable()
 export class PostsService {
-    constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(PostsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly fileStorage: PostFileStorageService,
+  ) {}
+
+  async createPost(
+    callerId: number | undefined,
+    dto: CreatePostDto,
+    file: PostUploadedFile,
+  ): Promise<SafePost> {
+    const validCallerId = this.requireCallerId(callerId);
+    await this.requireCallerExists(validCallerId);
+    const storageKey = await this.fileStorage.save(file);
+
+    try {
+      return await this.prisma.post.create({
+        data: {
+          authorId: validCallerId,
+          content: dto.content ?? null,
+          upload: {
+            create: {
+              userId: validCallerId,
+              storageKey,
+              originalName: file.originalname || 'upload',
+              mimeType: file.mimetype,
+              sizeBytes: file.buffer.length,
+            },
+          },
+        },
+        select: SAFE_POST_SELECT,
+      });
+    } catch (error) {
+      await this.cleanupStoredFile(storageKey);
+      if (
+        hasPrismaErrorCode(error, 'P2003') ||
+        hasPrismaErrorCode(error, 'P2025')
+      ) {
+        await this.requireCallerExists(validCallerId);
+      }
+
+      throw error;
+    }
+  }
+
+  async getPost(
+    callerId: number | undefined,
+    postId: number,
+  ): Promise<SafePost> {
+    const validCallerId = this.requireCallerId(callerId);
+
+    if (!isValidIntId(postId)) {
+      throw new BadRequestException('Invalid post ID');
+    }
+    await this.requireCallerExists(validCallerId);
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+      select: SAFE_POST_SELECT,
+    });
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+    return post;
+  }
+
+  private requireCallerId(callerId: number | undefined): number {
+    if (!isValidIntId(callerId)) {
+      throw new UnauthorizedException('Authentication required');
+    }
+    return callerId;
+  }
+
+  private async requireCallerExists(callerId: number): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: callerId },
+      select: { id: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException('Authentication required');
+    }
+  }
+
+  private async cleanupStoredFile(storageKey: string): Promise<void> {
+    try {
+      await this.fileStorage.remove(storageKey);
+    } catch (cleanupError) {
+      this.logger.error(
+        `Failed to remove uploaded file "${storageKey}" after database failure`,
+        String(cleanupError),
+      );
+    }
+  }
 }

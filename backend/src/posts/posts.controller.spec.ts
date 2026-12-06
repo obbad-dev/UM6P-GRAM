@@ -1,0 +1,563 @@
+import 'reflect-metadata';
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  beforeEach,
+  afterAll,
+  vi,
+} from 'vitest';
+import {
+  NotFoundException,
+  ParseIntPipe,
+  RequestMethod,
+  UnauthorizedException,
+  ValidationPipe,
+  type INestApplication,
+} from '@nestjs/common';
+import {
+  GUARDS_METADATA,
+  HEADERS_METADATA,
+  INTERCEPTORS_METADATA,
+  METHOD_METADATA,
+  PARAMTYPES_METADATA,
+  PATH_METADATA,
+  ROUTE_ARGS_METADATA,
+} from '@nestjs/common/constants.js';
+import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
+import { Test } from '@nestjs/testing';
+import type { Request } from 'express';
+import type { Server } from 'node:http';
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import request from 'supertest';
+import { PostsController } from './posts.controller.js';
+import { PostsModule } from './posts.module.js';
+import {
+  PostsService,
+  type CreatedPost,
+  type SafePost,
+} from './posts.service.js';
+import { CreatePostDto, MAX_POST_CONTENT_LENGTH } from './dto/create-post.dto.js';
+import { PostUploadInterceptor } from './interceptors/post-upload.interceptor.js';
+import {
+  MAX_POST_FILE_BYTES,
+  PostFileValidationPipe,
+  type PostUploadedFile,
+} from './pipes/post-file-validation.pipe.js';
+import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+const VALID_PNG = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  0x00, 0x00, 0x00, 0x0d,
+  0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01,
+  0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00,
+  0x1f, 0x15, 0xc4, 0x89,
+  0x00, 0x00, 0x00, 0x00,
+  0x49, 0x44, 0x41, 0x54,
+  0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00,
+  0x49, 0x45, 0x4e, 0x44,
+  0xae, 0x42, 0x60, 0x82,
+]);
+
+describe('PostsController', () => {
+  describe('unit and metadata', () => {
+    let controller: PostsController;
+    let postsService: {
+      createPost: ReturnType<typeof vi.fn>;
+      getPost: ReturnType<typeof vi.fn>;
+    };
+
+    const mockCreatedPost: CreatedPost = {
+      id: 101,
+      content: 'Hello campus',
+      createdAt: new Date('2026-12-05T12:00:00.000Z'),
+      updatedAt: new Date('2026-12-05T12:00:00.000Z'),
+      author: {
+        id: 7,
+        username: 'oualid_dev',
+      },
+      upload: {
+        id: 55,
+        mimeType: 'image/png',
+        sizeBytes: VALID_PNG.length,
+      },
+    };
+
+    beforeEach(() => {
+      postsService = {
+        createPost: vi.fn(),
+        getPost: vi.fn(),
+      };
+      controller = new PostsController(postsService as unknown as PostsService);
+    });
+
+    it('forwards session caller ID, DTO, and validated file to postsService.createPost', async () => {
+      postsService.createPost.mockResolvedValueOnce(mockCreatedPost);
+      const req = { session: { userId: 7 } } as Request;
+      const dto = Object.assign(new CreatePostDto(), {
+        content: 'Hello campus',
+      });
+      const file: PostUploadedFile = {
+        fieldname: 'file',
+        originalname: 'photo.png',
+        mimetype: 'image/png',
+        size: VALID_PNG.length,
+        buffer: VALID_PNG,
+      };
+
+      const result = await controller.createPost(req, dto, file);
+
+      expect(postsService.createPost).toHaveBeenCalledTimes(1);
+      expect(postsService.createPost).toHaveBeenCalledWith(7, dto, file);
+      expect(result).toEqual(mockCreatedPost);
+    });
+
+    it.each([
+      ['missing session', {} as Request],
+      ['missing userId in session', { session: {} } as Request],
+    ])('forwards undefined caller ID when request has %s', async (_, req) => {
+      postsService.createPost.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+      const dto = new CreatePostDto();
+      const file: PostUploadedFile = {
+        mimetype: 'image/png',
+        size: VALID_PNG.length,
+        buffer: VALID_PNG,
+      };
+
+      await expect(controller.createPost(req, dto, file)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(postsService.createPost).toHaveBeenCalledWith(undefined, dto, file);
+    });
+
+    it('configures POST /posts with SessionAuthGuard, PostUploadInterceptor, no-store header, and runtime DTO/pipe metadata', () => {
+      const controllerPath: unknown = Reflect.getMetadata(
+        PATH_METADATA,
+        PostsController,
+      );
+      expect(controllerPath).toBe('posts');
+
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'createPost',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.POST,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('/');
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(INTERCEPTORS_METADATA, handler)).toEqual([
+        PostUploadInterceptor,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'createPost',
+        ),
+      ).toEqual([Object, CreatePostDto, Object]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'createPost',
+      ) as Record<string, { pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.BODY}:1`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.FILE}:2`]?.pipes).toEqual([
+        PostFileValidationPipe,
+      ]);
+    });
+
+    it('forwards session caller ID and parsed post ID to postsService.getPost', async () => {
+      const safePost: SafePost = {
+        ...mockCreatedPost,
+        id: 42,
+        author: {
+          id: 99,
+          username: 'other_student',
+        },
+      };
+      postsService.getPost.mockResolvedValueOnce(safePost);
+      const req = { session: { userId: 7 } } as Request;
+
+      const result = await controller.getPost(req, 42);
+
+      expect(postsService.getPost).toHaveBeenCalledTimes(1);
+      expect(postsService.getPost).toHaveBeenCalledWith(7, 42);
+      expect(result).toEqual(safePost);
+    });
+
+    it('forwards undefined caller ID to postsService.getPost when session is missing', async () => {
+      postsService.getPost.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+
+      await expect(controller.getPost({} as Request, 42)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(postsService.getPost).toHaveBeenCalledWith(undefined, 42);
+    });
+
+    it('propagates NotFoundException from postsService.getPost unchanged', async () => {
+      postsService.getPost.mockRejectedValueOnce(
+        new NotFoundException('Post not found'),
+      );
+
+      await expect(
+        controller.getPost({ session: { userId: 7 } } as Request, 404),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('configures GET /posts/:id with SessionAuthGuard, no-store header, ParseIntPipe, and parameter metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'getPost',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.GET,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':id');
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'getPost',
+        ),
+      ).toEqual([Object, Number]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'getPost',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.PARAM}:1`]).toMatchObject({
+        data: 'id',
+        pipes: [ParseIntPipe],
+      });
+    });
+  });
+
+  describe('HTTP posts flow', () => {
+    const originalUploadsDir = process.env.UPLOADS_DIR;
+    const callerId = 7;
+    let tempDir: string;
+    let app: INestApplication | undefined;
+    let sessionUserId: number | undefined;
+    let fakePrisma: {
+      user: {
+        findUnique: ReturnType<typeof vi.fn>;
+      };
+      post: {
+        create: ReturnType<typeof vi.fn>;
+        findUnique: ReturnType<typeof vi.fn>;
+      };
+    };
+
+    const sendCreatePost = () =>
+      request(app?.getHttpServer() as Server).post('/posts');
+
+    const sendGetPost = (id: string) =>
+      request(app?.getHttpServer() as Server).get(`/posts/${id}`);
+
+    beforeAll(async () => {
+      tempDir = await mkdtemp(path.join(os.tmpdir(), 'posts-controller-'));
+      process.env.UPLOADS_DIR = tempDir;
+
+      fakePrisma = {
+        user: {
+          findUnique: vi.fn(),
+        },
+        post: {
+          create: vi.fn(),
+          findUnique: vi.fn(),
+        },
+      };
+
+      const moduleRef = await Test.createTestingModule({
+        imports: [PostsModule],
+      })
+        .overrideProvider(PrismaService)
+        .useValue(fakePrisma)
+        .compile();
+
+      app = moduleRef.createNestApplication();
+      app.use(
+        (
+          req: { session?: { userId?: number } },
+          _res: unknown,
+          next: () => void,
+        ) => {
+          if (sessionUserId !== undefined) {
+            req.session = { userId: sessionUserId };
+          }
+          next();
+        },
+      );
+      app.useGlobalPipes(
+        new ValidationPipe({
+          transform: true,
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        }),
+      );
+      await app.init();
+    });
+
+    beforeEach(async () => {
+      sessionUserId = undefined;
+      fakePrisma.user.findUnique.mockReset();
+      fakePrisma.user.findUnique.mockResolvedValue({ id: callerId });
+      fakePrisma.post.create.mockReset();
+      fakePrisma.post.create.mockImplementation(
+        (args: {
+          data: {
+            content: string | null;
+            upload: { create: { mimeType: string; sizeBytes: number } };
+          };
+        }) =>
+          Promise.resolve({
+            id: 101,
+            content: args.data.content,
+            createdAt: new Date('2026-12-05T12:00:00.000Z'),
+            updatedAt: new Date('2026-12-05T12:00:00.000Z'),
+            author: {
+              id: callerId,
+              username: 'oualid_dev',
+            },
+            upload: {
+              id: 55,
+              mimeType: args.data.upload.create.mimeType,
+              sizeBytes: args.data.upload.create.sizeBytes,
+            },
+          }),
+      );
+      fakePrisma.post.findUnique.mockReset();
+      fakePrisma.post.findUnique.mockResolvedValue({
+        id: 42,
+        content: 'Another student post',
+        createdAt: new Date('2026-12-06T00:00:00.000Z'),
+        updatedAt: new Date('2026-12-06T00:00:00.000Z'),
+        author: {
+          id: 99,
+          username: 'other_student',
+        },
+        upload: {
+          id: 88,
+          mimeType: 'image/png',
+          sizeBytes: VALID_PNG.length,
+        },
+      });
+
+      await rm(tempDir, { recursive: true, force: true });
+      await mkdir(tempDir, { recursive: true });
+    });
+
+    afterAll(async () => {
+      if (originalUploadsDir === undefined) {
+        delete process.env.UPLOADS_DIR;
+      } else {
+        process.env.UPLOADS_DIR = originalUploadsDir;
+      }
+
+      if (app) {
+        await app.close();
+      }
+
+      await rm(tempDir, { recursive: true, force: true });
+    });
+
+    it('returns 201, Cache-Control: no-store, and agreed response when signed in with valid caption and file', async () => {
+      sessionUserId = callerId;
+
+      const response = await sendCreatePost()
+        .attach('file', VALID_PNG, 'campus.png')
+        .field('content', '  Hello UM6P  ');
+
+      expect(response.status).toBe(201);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body).toEqual({
+        id: 101,
+        content: 'Hello UM6P',
+        createdAt: '2026-12-05T12:00:00.000Z',
+        updatedAt: '2026-12-05T12:00:00.000Z',
+        author: {
+          id: callerId,
+          username: 'oualid_dev',
+        },
+        upload: {
+          id: 55,
+          mimeType: 'image/png',
+          sizeBytes: VALID_PNG.length,
+        },
+      });
+
+      const storedFiles = await readdir(tempDir);
+      expect(storedFiles).toHaveLength(1);
+      expect(await readFile(path.join(tempDir, storedFiles[0]))).toEqual(
+        VALID_PNG,
+      );
+    });
+
+    it('returns 401 when there is no valid session', async () => {
+      const response = await sendCreatePost()
+        .attach('file', VALID_PNG, 'campus.png')
+        .field('content', 'Hello UM6P');
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.post.create).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 400 when caption exceeds 2000 characters', async () => {
+      sessionUserId = callerId;
+
+      const response = await sendCreatePost()
+        .attach('file', VALID_PNG, 'campus.png')
+        .field('content', 'a'.repeat(MAX_POST_CONTENT_LENGTH + 1));
+
+      expect(response.status).toBe(400);
+      expect(fakePrisma.post.create).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 400 when file is missing', async () => {
+      sessionUserId = callerId;
+
+      const response = await sendCreatePost().field('content', 'Caption only');
+
+      expect(response.status).toBe(400);
+      expect(fakePrisma.post.create).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 400 when file bytes are unsupported (SVG)', async () => {
+      sessionUserId = callerId;
+      const svgBytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+      const response = await sendCreatePost()
+        .attach('file', svgBytes, {
+          filename: 'fake.png',
+          contentType: 'image/png',
+        })
+        .field('content', 'Valid caption');
+
+      expect(response.status).toBe(400);
+      expect(fakePrisma.post.create).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 400 when unexpected extra fields are sent', async () => {
+      sessionUserId = callerId;
+
+      const response = await sendCreatePost()
+        .attach('file', VALID_PNG, 'campus.png')
+        .field('authorId', '99');
+
+      expect(response.status).toBe(400);
+      expect(fakePrisma.post.create).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 413 when file is larger than 5 MiB', async () => {
+      sessionUserId = callerId;
+      const oversizedBuffer = Buffer.concat([
+        VALID_PNG,
+        Buffer.alloc(MAX_POST_FILE_BYTES + 1 - VALID_PNG.length),
+      ]);
+
+      const response = await sendCreatePost()
+        .attach('file', oversizedBuffer, 'too-big.png')
+        .field('content', 'Too large');
+
+      expect(response.status).toBe(413);
+      expect(fakePrisma.post.create).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 200, Cache-Control: no-store, and safe post fields when signed in and reading another author post', async () => {
+      sessionUserId = callerId;
+
+      const response = await sendGetPost('42');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body).toEqual({
+        id: 42,
+        content: 'Another student post',
+        createdAt: '2026-12-06T00:00:00.000Z',
+        updatedAt: '2026-12-06T00:00:00.000Z',
+        author: {
+          id: 99,
+          username: 'other_student',
+        },
+        upload: {
+          id: 88,
+          mimeType: 'image/png',
+          sizeBytes: VALID_PNG.length,
+        },
+      });
+    });
+
+    it('returns 401 on GET /posts/:id when there is no valid session', async () => {
+      const response = await sendGetPost('42');
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+    });
+
+    it.each(['abc', '0', '-1'])(
+      'returns 400 on GET /posts/%s when signed in with invalid post ID',
+      async (invalidId) => {
+        sessionUserId = callerId;
+
+        const response = await sendGetPost(invalidId);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 404 on GET /posts/:id when signed in and the post is missing', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      const response = await sendGetPost('404');
+
+      expect(response.status).toBe(404);
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 404 },
+        }),
+      );
+    });
+  });
+});
