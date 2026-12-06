@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   BadRequestException,
+  ForbiddenException,
   Logger,
   NotFoundException,
   UnauthorizedException,
@@ -13,6 +14,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PostFileStorageService } from './storage/post-file-storage.service.js';
 import type { CreatePostDto } from './dto/create-post.dto.js';
+import type { UpdatePostDto } from './dto/update-post.dto.js';
 import type { PostUploadedFile } from './pipes/post-file-validation.pipe.js';
 
 function makeValidatedFile(
@@ -544,6 +546,279 @@ describe('PostsService - getPost', () => {
       fakePrisma.post.findUnique.mockRejectedValueOnce(dbError);
 
       await expect(service.getPost(callerId, 42)).rejects.toBe(dbError);
+    });
+  });
+});
+
+describe('PostsService - updatePost', () => {
+  let service: PostsService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    post: {
+      findUnique: ReturnType<typeof vi.fn>;
+      update: ReturnType<typeof vi.fn>;
+    };
+  };
+  let fakeFileStorage: {
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+  };
+
+  const callerId = 7;
+  const otherAuthorId = 99;
+
+  const makeUpdatedPost = (id: number, content: string | null): SafePost => ({
+    id,
+    content,
+    createdAt: new Date('2026-12-06T00:00:00.000Z'),
+    updatedAt: new Date('2026-12-06T02:00:00.000Z'),
+    author: {
+      id: callerId,
+      username: 'oualid_dev',
+    },
+    upload: {
+      id: 88,
+      mimeType: 'image/png',
+      sizeBytes: 1234,
+    },
+  });
+
+  beforeEach(() => {
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: callerId }),
+      },
+      post: {
+        findUnique: vi.fn().mockResolvedValue({ authorId: callerId }),
+        update: vi
+          .fn()
+          .mockResolvedValue(makeUpdatedPost(42, 'Updated caption')),
+      },
+    };
+    fakeFileStorage = {
+      save: vi.fn(),
+      remove: vi.fn(),
+    };
+
+    service = new PostsService(
+      fakePrisma as unknown as PrismaService,
+      fakeFileStorage as unknown as PostFileStorageService,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('caller, postId, and ownership checks', () => {
+    it.each([
+      ['undefined', undefined],
+      ['null', null as unknown as number],
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 7.5],
+      ['NaN', Number.NaN],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '7' as unknown as number],
+    ])(
+      'throws 401 for invalid caller ID (%s) before validating postId or querying DB',
+      async (_, invalidCallerId) => {
+        const dto: UpdatePostDto = { content: 'Updated' };
+
+        await expect(
+          service.updatePost(invalidCallerId, -1, dto),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 42.5],
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '42' as unknown as number],
+      ['null', null as unknown as number],
+      ['undefined', undefined as unknown as number],
+    ])(
+      'throws 400 for invalid postId (%s) before any database calls',
+      async (_, invalidPostId) => {
+        const dto: UpdatePostDto = { content: 'Updated' };
+
+        await expect(
+          service.updatePost(callerId, invalidPostId, dto),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('throws 401 when caller disappeared before looking up the post', async () => {
+      fakePrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.updatePost(callerId, 42, { content: 'Updated' }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: callerId },
+        select: { id: true },
+      });
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.post.update).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 "Post not found" when the post does not exist', async () => {
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      try {
+        await service.updatePost(callerId, 404, { content: 'Updated' });
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 404 },
+        select: { authorId: true },
+      });
+      expect(fakePrisma.post.update).not.toHaveBeenCalled();
+    });
+
+    it('throws 403 before attempting an update when another user owns the post', async () => {
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        authorId: otherAuthorId,
+      });
+
+      await expect(
+        service.updatePost(callerId, 42, { content: 'Hijacked caption' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 42 },
+        select: { authorId: true },
+      });
+      expect(fakePrisma.post.update).not.toHaveBeenCalled();
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updating post content', () => {
+    it('updates content and returns safe post fields in the required order without touching storage', async () => {
+      const expected = makeUpdatedPost(42, 'Updated caption');
+      fakePrisma.post.update.mockResolvedValueOnce(expected);
+
+      const result = await service.updatePost(callerId, 42, {
+        content: 'Updated caption',
+      });
+
+      expect(result).toEqual(expected);
+      expect(
+        fakePrisma.user.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.post.findUnique.mock.invocationCallOrder[0]);
+      expect(
+        fakePrisma.post.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.post.update.mock.invocationCallOrder[0]);
+
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 42 },
+        select: { authorId: true },
+      });
+      expect(fakePrisma.post.update).toHaveBeenCalledWith({
+        where: { id: 42, authorId: callerId },
+        data: { content: 'Updated caption' },
+        select: {
+          id: true,
+          content: true,
+          createdAt: true,
+          updatedAt: true,
+          author: {
+            select: {
+              id: true,
+              username: true,
+            },
+          },
+          upload: {
+            select: {
+              id: true,
+              mimeType: true,
+              sizeBytes: true,
+            },
+          },
+        },
+      });
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('preserves null when clearing the caption', async () => {
+      const expected = makeUpdatedPost(42, null);
+      fakePrisma.post.update.mockResolvedValueOnce(expected);
+
+      const result = await service.updatePost(callerId, 42, { content: null });
+
+      expect(result).toEqual(expected);
+      expect(fakePrisma.post.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 42, authorId: callerId },
+          data: { content: null },
+        }),
+      );
+    });
+
+    it.each([1, 2_147_483_647])(
+      'accepts boundary valid postId %i',
+      async (validPostId) => {
+        const expected = makeUpdatedPost(validPostId, 'Boundary post');
+        fakePrisma.post.update.mockResolvedValueOnce(expected);
+
+        const result = await service.updatePost(callerId, validPostId, {
+          content: 'Boundary post',
+        });
+
+        expect(result).toEqual(expected);
+        expect(fakePrisma.post.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: validPostId, authorId: callerId },
+          }),
+        );
+      },
+    );
+
+    it('maps Prisma P2025 to 404 when the post disappears between lookup and update', async () => {
+      fakePrisma.post.update.mockRejectedValueOnce({ code: 'P2025' });
+
+      try {
+        await service.updatePost(callerId, 42, { content: 'Updated' });
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+    });
+
+    it('preserves unexpected database errors from post update', async () => {
+      const dbError = new Error('Database write failed');
+      fakePrisma.post.update.mockRejectedValueOnce(dbError);
+
+      await expect(
+        service.updatePost(callerId, 42, { content: 'Updated' }),
+      ).rejects.toBe(dbError);
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
     });
   });
 });

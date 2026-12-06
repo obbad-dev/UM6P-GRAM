@@ -5,6 +5,7 @@ import {
   Header,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Req,
   UploadedFile,
@@ -19,6 +20,7 @@ import {
   type SafePost,
 } from './posts.service.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
+import { UpdatePostDto } from './dto/update-post.dto.js';
 import { PostUploadInterceptor } from './interceptors/post-upload.interceptor.js';
 import {
   PostFileValidationPipe,
@@ -49,5 +51,16 @@ export class PostsController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<SafePost> {
     return this.postsService.getPost(req.session?.userId, id);
+  }
+
+  @Patch(':id')
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  updatePost(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePostDto,
+  ): Promise<SafePost> {
+    return this.postsService.updatePost(req.session?.userId, id, dto);
   }
 }

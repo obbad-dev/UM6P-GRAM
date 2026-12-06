@@ -9,6 +9,7 @@ import {
   vi,
 } from 'vitest';
 import {
+  ForbiddenException,
   NotFoundException,
   ParseIntPipe,
   RequestMethod,
@@ -41,6 +42,7 @@ import {
   type SafePost,
 } from './posts.service.js';
 import { CreatePostDto, MAX_POST_CONTENT_LENGTH } from './dto/create-post.dto.js';
+import { UpdatePostDto } from './dto/update-post.dto.js';
 import { PostUploadInterceptor } from './interceptors/post-upload.interceptor.js';
 import {
   MAX_POST_FILE_BYTES,
@@ -72,6 +74,7 @@ describe('PostsController', () => {
     let postsService: {
       createPost: ReturnType<typeof vi.fn>;
       getPost: ReturnType<typeof vi.fn>;
+      updatePost: ReturnType<typeof vi.fn>;
     };
 
     const mockCreatedPost: CreatedPost = {
@@ -94,6 +97,7 @@ describe('PostsController', () => {
       postsService = {
         createPost: vi.fn(),
         getPost: vi.fn(),
+        updatePost: vi.fn(),
       };
       controller = new PostsController(postsService as unknown as PostsService);
     });
@@ -263,6 +267,87 @@ describe('PostsController', () => {
         pipes: [ParseIntPipe],
       });
     });
+
+    it('forwards session caller ID, parsed post ID, and UpdatePostDto to postsService.updatePost', async () => {
+      const updatedPost: SafePost = {
+        ...mockCreatedPost,
+        id: 42,
+        content: 'Updated caption',
+      };
+      postsService.updatePost.mockResolvedValueOnce(updatedPost);
+      const req = { session: { userId: 7 } } as Request;
+      const dto = Object.assign(new UpdatePostDto(), {
+        content: 'Updated caption',
+      });
+
+      const result = await controller.updatePost(req, 42, dto);
+
+      expect(postsService.updatePost).toHaveBeenCalledTimes(1);
+      expect(postsService.updatePost).toHaveBeenCalledWith(7, 42, dto);
+      expect(result).toEqual(updatedPost);
+    });
+
+    it('forwards undefined caller ID to postsService.updatePost when session is missing', async () => {
+      postsService.updatePost.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+      const dto = Object.assign(new UpdatePostDto(), { content: null });
+
+      await expect(
+        controller.updatePost({} as Request, 42, dto),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(postsService.updatePost).toHaveBeenCalledWith(undefined, 42, dto);
+    });
+
+    it('propagates ForbiddenException from postsService.updatePost unchanged', async () => {
+      postsService.updatePost.mockRejectedValueOnce(
+        new ForbiddenException('You can only update your own posts'),
+      );
+      const dto = Object.assign(new UpdatePostDto(), { content: 'Updated' });
+
+      await expect(
+        controller.updatePost({ session: { userId: 7 } } as Request, 42, dto),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('configures PATCH /posts/:id with SessionAuthGuard, no-store header, ParseIntPipe, and runtime UpdatePostDto metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'updatePost',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.PATCH,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':id');
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'updatePost',
+        ),
+      ).toEqual([Object, Number, UpdatePostDto]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'updatePost',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.PARAM}:1`]).toMatchObject({
+        data: 'id',
+        pipes: [ParseIntPipe],
+      });
+      expect(routeArgs[`${RouteParamtypes.BODY}:2`]).toBeDefined();
+    });
   });
 
   describe('HTTP posts flow', () => {
@@ -278,6 +363,7 @@ describe('PostsController', () => {
       post: {
         create: ReturnType<typeof vi.fn>;
         findUnique: ReturnType<typeof vi.fn>;
+        update: ReturnType<typeof vi.fn>;
       };
     };
 
@@ -286,6 +372,9 @@ describe('PostsController', () => {
 
     const sendGetPost = (id: string) =>
       request(app?.getHttpServer() as Server).get(`/posts/${id}`);
+
+    const sendUpdatePost = (id: string) =>
+      request(app?.getHttpServer() as Server).patch(`/posts/${id}`);
 
     beforeAll(async () => {
       tempDir = await mkdtemp(path.join(os.tmpdir(), 'posts-controller-'));
@@ -298,6 +387,7 @@ describe('PostsController', () => {
         post: {
           create: vi.fn(),
           findUnique: vi.fn(),
+          update: vi.fn(),
         },
       };
 
@@ -375,6 +465,28 @@ describe('PostsController', () => {
           sizeBytes: VALID_PNG.length,
         },
       });
+      fakePrisma.post.update.mockReset();
+      fakePrisma.post.update.mockImplementation(
+        (args: {
+          where: { id: number };
+          data: { content: string | null };
+        }) =>
+          Promise.resolve({
+            id: args.where.id,
+            content: args.data.content,
+            createdAt: new Date('2026-12-06T00:00:00.000Z'),
+            updatedAt: new Date('2026-12-06T03:00:00.000Z'),
+            author: {
+              id: callerId,
+              username: 'oualid_dev',
+            },
+            upload: {
+              id: 88,
+              mimeType: 'image/png',
+              sizeBytes: VALID_PNG.length,
+            },
+          }),
+      );
 
       await rm(tempDir, { recursive: true, force: true });
       await mkdir(tempDir, { recursive: true });
@@ -558,6 +670,125 @@ describe('PostsController', () => {
           where: { id: 404 },
         }),
       );
+    });
+
+    it('returns 200, Cache-Control: no-store, and updated safe post when author changes caption', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({ authorId: callerId });
+
+      const response = await sendUpdatePost('42').send({
+        content: '  Updated caption  ',
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body).toEqual({
+        id: 42,
+        content: 'Updated caption',
+        createdAt: '2026-12-06T00:00:00.000Z',
+        updatedAt: '2026-12-06T03:00:00.000Z',
+        author: {
+          id: callerId,
+          username: 'oualid_dev',
+        },
+        upload: {
+          id: 88,
+          mimeType: 'image/png',
+          sizeBytes: VALID_PNG.length,
+        },
+      });
+      expect(fakePrisma.post.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 42, authorId: callerId },
+          data: { content: 'Updated caption' },
+        }),
+      );
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it.each([
+      ['null content', { content: null }],
+      ['whitespace-only content', { content: '   ' }],
+    ])(
+      'returns 200 and clears caption when author sends %s',
+      async (_, payload) => {
+        sessionUserId = callerId;
+        fakePrisma.post.findUnique.mockResolvedValueOnce({ authorId: callerId });
+
+        const response = await sendUpdatePost('42').send(payload);
+
+        expect(response.status).toBe(200);
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.body).toMatchObject({
+          id: 42,
+          content: null,
+        });
+        expect(fakePrisma.post.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: 42, authorId: callerId },
+            data: { content: null },
+          }),
+        );
+      },
+    );
+
+    it('returns 403 on PATCH /posts/:id when another signed-in user attempts an update', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({ authorId: 99 });
+
+      const response = await sendUpdatePost('42').send({
+        content: 'Hijacked caption',
+      });
+
+      expect(response.status).toBe(403);
+      expect(fakePrisma.post.update).not.toHaveBeenCalled();
+    });
+
+    it('returns 401 on PATCH /posts/:id when there is no valid session', async () => {
+      const response = await sendUpdatePost('42').send({
+        content: 'Updated caption',
+      });
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.post.update).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['non-numeric ID abc', 'abc', { content: 'Updated caption' }],
+      ['ID 0', '0', { content: 'Updated caption' }],
+      ['negative ID -1', '-1', { content: 'Updated caption' }],
+      ['missing content {}', '42', {}],
+      [
+        'content > 2000 chars',
+        '42',
+        { content: 'a'.repeat(MAX_POST_CONTENT_LENGTH + 1) },
+      ],
+      ['forbidden authorId', '42', { content: 'Updated', authorId: 99 }],
+      ['forbidden userId', '42', { content: 'Updated', userId: 99 }],
+      ['forbidden file', '42', { content: 'Updated', file: 'photo.png' }],
+    ])(
+      'returns 400 on PATCH /posts/:id for %s',
+      async (_, id, payload) => {
+        sessionUserId = callerId;
+
+        const response = await sendUpdatePost(id).send(payload);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.post.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 404 on PATCH /posts/:id when signed in and the post is missing', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      const response = await sendUpdatePost('404').send({
+        content: 'Updated caption',
+      });
+
+      expect(response.status).toBe(404);
+      expect(fakePrisma.post.update).not.toHaveBeenCalled();
     });
   });
 });

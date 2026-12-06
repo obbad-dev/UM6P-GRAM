@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -9,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { hasPrismaErrorCode } from '../prisma/prisma-error.js';
 import { isValidIntId } from '../common/int-id.js';
 import type { CreatePostDto } from './dto/create-post.dto.js';
+import type { UpdatePostDto } from './dto/update-post.dto.js';
 import type { PostUploadedFile } from './pipes/post-file-validation.pipe.js';
 import { PostFileStorageService } from './storage/post-file-storage.service.js';
 
@@ -103,13 +105,11 @@ export class PostsService {
     postId: number,
   ): Promise<SafePost> {
     const validCallerId = this.requireCallerId(callerId);
+    const validPostId = this.requirePostId(postId);
 
-    if (!isValidIntId(postId)) {
-      throw new BadRequestException('Invalid post ID');
-    }
     await this.requireCallerExists(validCallerId);
     const post = await this.prisma.post.findUnique({
-      where: { id: postId },
+      where: { id: validPostId },
       select: SAFE_POST_SELECT,
     });
     if (!post) {
@@ -118,11 +118,53 @@ export class PostsService {
     return post;
   }
 
+  async updatePost(
+    callerId: number | undefined,
+    postId: number,
+    dto: UpdatePostDto,
+  ): Promise<SafePost> {
+    const validCallerId = this.requireCallerId(callerId);
+    const validPostId = this.requirePostId(postId);
+
+    await this.requireCallerExists(validCallerId);
+
+    const existingPost = await this.prisma.post.findUnique({
+      where: { id: validPostId },
+      select: { authorId: true },
+    });
+    if (!existingPost) {
+      throw new NotFoundException('Post not found');
+    }
+    if (existingPost.authorId !== validCallerId) {
+      throw new ForbiddenException('You can only update your own posts');
+    }
+
+    try {
+      return await this.prisma.post.update({
+        where: { id: validPostId, authorId: validCallerId },
+        data: { content: dto.content },
+        select: SAFE_POST_SELECT,
+      });
+    } catch (error) {
+      if (hasPrismaErrorCode(error, 'P2025')) {
+        throw new NotFoundException('Post not found');
+      }
+      throw error;
+    }
+  }
+
   private requireCallerId(callerId: number | undefined): number {
     if (!isValidIntId(callerId)) {
       throw new UnauthorizedException('Authentication required');
     }
     return callerId;
+  }
+
+  private requirePostId(postId: number): number {
+    if (!isValidIntId(postId)) {
+      throw new BadRequestException('Invalid post ID');
+    }
+    return postId;
   }
 
   private async requireCallerExists(callerId: number): Promise<void> {
