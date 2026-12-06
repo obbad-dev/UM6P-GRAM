@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseIntPipe,
   Patch,
@@ -62,5 +64,16 @@ export class PostsController {
     @Body() dto: UpdatePostDto,
   ): Promise<SafePost> {
     return this.postsService.updatePost(req.session?.userId, id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  deletePost(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    return this.postsService.deletePost(req.session?.userId, id);
   }
 }

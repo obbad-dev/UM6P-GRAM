@@ -822,3 +822,292 @@ describe('PostsService - updatePost', () => {
     });
   });
 });
+
+describe('PostsService - deletePost', () => {
+  let service: PostsService;
+  let fakeTx: {
+    post: {
+      findUnique: ReturnType<typeof vi.fn>;
+      delete: ReturnType<typeof vi.fn>;
+    };
+    like: {
+      deleteMany: ReturnType<typeof vi.fn>;
+    };
+    upload: {
+      deleteMany: ReturnType<typeof vi.fn>;
+    };
+  };
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    $transaction: ReturnType<typeof vi.fn>;
+  };
+  let fakeFileStorage: {
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+  };
+
+  const callerId = 7;
+  const otherAuthorId = 99;
+  const storedKey = '550e8400-e29b-41d4-a716-446655440000.png';
+
+  beforeEach(() => {
+    fakeTx = {
+      post: {
+        findUnique: vi.fn().mockResolvedValue({
+          authorId: callerId,
+          upload: { storageKey: storedKey },
+        }),
+        delete: vi.fn().mockResolvedValue({ id: 42 }),
+      },
+      like: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 3 }),
+      },
+      upload: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: callerId }),
+      },
+      $transaction: vi.fn(
+        async (callback: (tx: typeof fakeTx) => Promise<string | null>) =>
+          callback(fakeTx),
+      ),
+    };
+    fakeFileStorage = {
+      save: vi.fn(),
+      remove: vi.fn().mockResolvedValue(undefined),
+    };
+
+    service = new PostsService(
+      fakePrisma as unknown as PrismaService,
+      fakeFileStorage as unknown as PostFileStorageService,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('caller, postId, and ownership checks', () => {
+    it.each([
+      ['undefined', undefined],
+      ['null', null as unknown as number],
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 7.5],
+      ['NaN', Number.NaN],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '7' as unknown as number],
+    ])(
+      'throws 401 for invalid caller ID (%s) before validating postId or starting transaction',
+      async (_, invalidCallerId) => {
+        await expect(
+          service.deletePost(invalidCallerId, -1),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.$transaction).not.toHaveBeenCalled();
+        expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 42.5],
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '42' as unknown as number],
+      ['null', null as unknown as number],
+      ['undefined', undefined as unknown as number],
+    ])(
+      'throws 400 for invalid postId (%s) before any database calls',
+      async (_, invalidPostId) => {
+        await expect(
+          service.deletePost(callerId, invalidPostId),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.$transaction).not.toHaveBeenCalled();
+        expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+      },
+    );
+
+    it('throws 401 when caller disappeared before starting transaction', async () => {
+      fakePrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.deletePost(callerId, 42)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: callerId },
+        select: { id: true },
+      });
+      expect(fakePrisma.$transaction).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 "Post not found" when post does not exist inside transaction', async () => {
+      fakeTx.post.findUnique.mockResolvedValueOnce(null);
+
+      try {
+        await service.deletePost(callerId, 404);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+
+      expect(fakeTx.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 404 },
+        select: {
+          authorId: true,
+          upload: { select: { storageKey: true } },
+        },
+      });
+      expect(fakeTx.like.deleteMany).not.toHaveBeenCalled();
+      expect(fakeTx.upload.deleteMany).not.toHaveBeenCalled();
+      expect(fakeTx.post.delete).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('throws 403 before any deletion when another user owns the post', async () => {
+      fakeTx.post.findUnique.mockResolvedValueOnce({
+        authorId: otherAuthorId,
+        upload: { storageKey: storedKey },
+      });
+
+      await expect(service.deletePost(callerId, 42)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+
+      expect(fakeTx.like.deleteMany).not.toHaveBeenCalled();
+      expect(fakeTx.upload.deleteMany).not.toHaveBeenCalled();
+      expect(fakeTx.post.delete).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deleting post, related rows, and file', () => {
+    it('deletes likes, upload, and post inside transaction, then removes stored file after commit', async () => {
+      let txCommitted = false;
+      fakePrisma.$transaction.mockImplementationOnce(
+        async (callback: (tx: typeof fakeTx) => Promise<string | null>) => {
+          const result = await callback(fakeTx);
+          txCommitted = true;
+          return result;
+        },
+      );
+      fakeFileStorage.remove.mockImplementationOnce(() => {
+        expect(txCommitted).toBe(true);
+        return Promise.resolve();
+      });
+
+      await expect(service.deletePost(callerId, 42)).resolves.toBeUndefined();
+
+      expect(
+        fakePrisma.user.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.$transaction.mock.invocationCallOrder[0]);
+      expect(fakeTx.post.findUnique.mock.invocationCallOrder[0]).toBeLessThan(
+        fakeTx.like.deleteMany.mock.invocationCallOrder[0],
+      );
+      expect(fakeTx.like.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+        fakeTx.upload.deleteMany.mock.invocationCallOrder[0],
+      );
+      expect(fakeTx.upload.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+        fakeTx.post.delete.mock.invocationCallOrder[0],
+      );
+      expect(fakeTx.post.delete.mock.invocationCallOrder[0]).toBeLessThan(
+        fakeFileStorage.remove.mock.invocationCallOrder[0],
+      );
+
+      expect(fakeTx.like.deleteMany).toHaveBeenCalledWith({
+        where: { postId: 42 },
+      });
+      expect(fakeTx.upload.deleteMany).toHaveBeenCalledWith({
+        where: { postId: 42 },
+      });
+      expect(fakeTx.post.delete).toHaveBeenCalledWith({
+        where: { id: 42, authorId: callerId },
+      });
+      expect(fakeFileStorage.remove).toHaveBeenCalledWith(storedKey);
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+    });
+
+    it('deletes post with null upload without calling fileStorage.remove', async () => {
+      fakeTx.post.findUnique.mockResolvedValueOnce({
+        authorId: callerId,
+        upload: null,
+      });
+
+      await expect(service.deletePost(callerId, 42)).resolves.toBeUndefined();
+
+      expect(fakeTx.like.deleteMany).toHaveBeenCalledWith({
+        where: { postId: 42 },
+      });
+      expect(fakeTx.upload.deleteMany).toHaveBeenCalledWith({
+        where: { postId: 42 },
+      });
+      expect(fakeTx.post.delete).toHaveBeenCalledWith({
+        where: { id: 42, authorId: callerId },
+      });
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it.each([1, 2_147_483_647])(
+      'accepts boundary valid postId %i',
+      async (validPostId) => {
+        await expect(
+          service.deletePost(callerId, validPostId),
+        ).resolves.toBeUndefined();
+
+        expect(fakeTx.post.delete).toHaveBeenCalledWith({
+          where: { id: validPostId, authorId: callerId },
+        });
+      },
+    );
+
+    it('maps Prisma P2025 to 404 and preserves stored file', async () => {
+      fakeTx.post.delete.mockRejectedValueOnce({ code: 'P2025' });
+
+      try {
+        await service.deletePost(callerId, 42);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('preserves unexpected transaction errors and keeps stored file', async () => {
+      const txError = new Error('Transaction failed');
+      fakeTx.post.delete.mockRejectedValueOnce(txError);
+
+      await expect(service.deletePost(callerId, 42)).rejects.toBe(txError);
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it('logs post-commit file removal failure and resolves normally', async () => {
+      const cleanupError = new Error('Unlink EACCES');
+      const loggerSpy = vi
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      fakeFileStorage.remove.mockRejectedValueOnce(cleanupError);
+
+      await expect(service.deletePost(callerId, 42)).resolves.toBeUndefined();
+
+      expect(fakeFileStorage.remove).toHaveBeenCalledWith(storedKey);
+      expect(loggerSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+});

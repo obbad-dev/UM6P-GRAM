@@ -20,6 +20,7 @@ import {
 import {
   GUARDS_METADATA,
   HEADERS_METADATA,
+  HTTP_CODE_METADATA,
   INTERCEPTORS_METADATA,
   METHOD_METADATA,
   PARAMTYPES_METADATA,
@@ -30,7 +31,14 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { Test } from '@nestjs/testing';
 import type { Request } from 'express';
 import type { Server } from 'node:http';
-import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
@@ -75,6 +83,7 @@ describe('PostsController', () => {
       createPost: ReturnType<typeof vi.fn>;
       getPost: ReturnType<typeof vi.fn>;
       updatePost: ReturnType<typeof vi.fn>;
+      deletePost: ReturnType<typeof vi.fn>;
     };
 
     const mockCreatedPost: CreatedPost = {
@@ -98,6 +107,7 @@ describe('PostsController', () => {
         createPost: vi.fn(),
         getPost: vi.fn(),
         updatePost: vi.fn(),
+        deletePost: vi.fn(),
       };
       controller = new PostsController(postsService as unknown as PostsService);
     });
@@ -348,6 +358,77 @@ describe('PostsController', () => {
       });
       expect(routeArgs[`${RouteParamtypes.BODY}:2`]).toBeDefined();
     });
+
+    it('forwards session caller ID and parsed post ID to postsService.deletePost and returns void', async () => {
+      postsService.deletePost.mockResolvedValueOnce(undefined);
+      const req = { session: { userId: 7 } } as Request;
+
+      const result = await controller.deletePost(req, 42);
+
+      expect(postsService.deletePost).toHaveBeenCalledTimes(1);
+      expect(postsService.deletePost).toHaveBeenCalledWith(7, 42);
+      expect(result).toBeUndefined();
+    });
+
+    it('forwards undefined caller ID to postsService.deletePost when session is missing', async () => {
+      postsService.deletePost.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+
+      await expect(
+        controller.deletePost({} as Request, 42),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(postsService.deletePost).toHaveBeenCalledWith(undefined, 42);
+    });
+
+    it('propagates ForbiddenException from postsService.deletePost unchanged', async () => {
+      postsService.deletePost.mockRejectedValueOnce(
+        new ForbiddenException('You can only delete your own posts'),
+      );
+
+      await expect(
+        controller.deletePost({ session: { userId: 7 } } as Request, 42),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('configures DELETE /posts/:id with 204 status, SessionAuthGuard, no-store header, ParseIntPipe, and parameter metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'deletePost',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.DELETE,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':id');
+      expect(Reflect.getMetadata(HTTP_CODE_METADATA, handler)).toBe(204);
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      expect(Reflect.getMetadata(HEADERS_METADATA, handler)).toEqual([
+        { name: 'Cache-Control', value: 'no-store' },
+      ]);
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'deletePost',
+        ),
+      ).toEqual([Object, Number]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'deletePost',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.PARAM}:1`]).toMatchObject({
+        data: 'id',
+        pipes: [ParseIntPipe],
+      });
+    });
   });
 
   describe('HTTP posts flow', () => {
@@ -364,7 +445,15 @@ describe('PostsController', () => {
         create: ReturnType<typeof vi.fn>;
         findUnique: ReturnType<typeof vi.fn>;
         update: ReturnType<typeof vi.fn>;
+        delete: ReturnType<typeof vi.fn>;
       };
+      like: {
+        deleteMany: ReturnType<typeof vi.fn>;
+      };
+      upload: {
+        deleteMany: ReturnType<typeof vi.fn>;
+      };
+      $transaction: ReturnType<typeof vi.fn>;
     };
 
     const sendCreatePost = () =>
@@ -375,6 +464,9 @@ describe('PostsController', () => {
 
     const sendUpdatePost = (id: string) =>
       request(app?.getHttpServer() as Server).patch(`/posts/${id}`);
+
+    const sendDeletePost = (id: string) =>
+      request(app?.getHttpServer() as Server).delete(`/posts/${id}`);
 
     beforeAll(async () => {
       tempDir = await mkdtemp(path.join(os.tmpdir(), 'posts-controller-'));
@@ -388,7 +480,15 @@ describe('PostsController', () => {
           create: vi.fn(),
           findUnique: vi.fn(),
           update: vi.fn(),
+          delete: vi.fn(),
         },
+        like: {
+          deleteMany: vi.fn(),
+        },
+        upload: {
+          deleteMany: vi.fn(),
+        },
+        $transaction: vi.fn(),
       };
 
       const moduleRef = await Test.createTestingModule({
@@ -486,6 +586,17 @@ describe('PostsController', () => {
               sizeBytes: VALID_PNG.length,
             },
           }),
+      );
+      fakePrisma.post.delete.mockReset();
+      fakePrisma.post.delete.mockResolvedValue({ id: 42 });
+      fakePrisma.like.deleteMany.mockReset();
+      fakePrisma.like.deleteMany.mockResolvedValue({ count: 0 });
+      fakePrisma.upload.deleteMany.mockReset();
+      fakePrisma.upload.deleteMany.mockResolvedValue({ count: 1 });
+      fakePrisma.$transaction.mockReset();
+      fakePrisma.$transaction.mockImplementation(
+        async (callback: (tx: typeof fakePrisma) => Promise<string | null>) =>
+          callback(fakePrisma),
       );
 
       await rm(tempDir, { recursive: true, force: true });
@@ -789,6 +900,96 @@ describe('PostsController', () => {
 
       expect(response.status).toBe(404);
       expect(fakePrisma.post.update).not.toHaveBeenCalled();
+    });
+
+    it('returns 204 with empty body when author deletes an existing post', async () => {
+      const storedKey = '550e8400-e29b-41d4-a716-446655440000.png';
+      await writeFile(path.join(tempDir, storedKey), VALID_PNG);
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        authorId: callerId,
+        upload: { storageKey: storedKey },
+      });
+
+      const response = await sendDeletePost('42');
+
+      expect(response.status).toBe(204);
+      expect(response.text).toBe('');
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(fakePrisma.like.deleteMany).toHaveBeenCalledWith({
+        where: { postId: 42 },
+      });
+      expect(fakePrisma.upload.deleteMany).toHaveBeenCalledWith({
+        where: { postId: 42 },
+      });
+      expect(fakePrisma.post.delete).toHaveBeenCalledWith({
+        where: { id: 42, authorId: callerId },
+      });
+      expect(await readdir(tempDir)).toEqual([]);
+    });
+
+    it('returns 403 on DELETE /posts/:id when another signed-in user attempts deletion', async () => {
+      const storedKey = '550e8400-e29b-41d4-a716-446655440000.png';
+      await writeFile(path.join(tempDir, storedKey), VALID_PNG);
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        authorId: 99,
+        upload: { storageKey: storedKey },
+      });
+
+      const response = await sendDeletePost('42');
+
+      expect(response.status).toBe(403);
+      expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
+      expect(fakePrisma.upload.deleteMany).not.toHaveBeenCalled();
+      expect(fakePrisma.post.delete).not.toHaveBeenCalled();
+      expect(await readdir(tempDir)).toEqual([storedKey]);
+    });
+
+    it('returns 401 on DELETE /posts/:id when there is no valid session', async () => {
+      const response = await sendDeletePost('42');
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it.each(['abc', '0', '-1'])(
+      'returns 400 on DELETE /posts/%s when signed in with invalid post ID',
+      async (invalidId) => {
+        sessionUserId = callerId;
+
+        const response = await sendDeletePost(invalidId);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 404 on DELETE /posts/:id when post is missing', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      const response = await sendDeletePost('404');
+
+      expect(response.status).toBe(404);
+      expect(fakePrisma.post.delete).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 on DELETE /posts/:id when post was already deleted before tx delete', async () => {
+      const storedKey = '550e8400-e29b-41d4-a716-446655440000.png';
+      await writeFile(path.join(tempDir, storedKey), VALID_PNG);
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        authorId: callerId,
+        upload: { storageKey: storedKey },
+      });
+      fakePrisma.post.delete.mockRejectedValueOnce({ code: 'P2025' });
+
+      const response = await sendDeletePost('42');
+
+      expect(response.status).toBe(404);
+      expect(await readdir(tempDir)).toEqual([storedKey]);
     });
   });
 });

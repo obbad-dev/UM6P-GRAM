@@ -88,7 +88,7 @@ export class PostsService {
         select: SAFE_POST_SELECT,
       });
     } catch (error) {
-      await this.cleanupStoredFile(storageKey);
+      await this.cleanupStoredFile(storageKey, 'after database failure');
       if (
         hasPrismaErrorCode(error, 'P2003') ||
         hasPrismaErrorCode(error, 'P2025')
@@ -146,11 +146,60 @@ export class PostsService {
         select: SAFE_POST_SELECT,
       });
     } catch (error) {
-      if (hasPrismaErrorCode(error, 'P2025')) {
-        throw new NotFoundException('Post not found');
-      }
-      throw error;
+      this.rethrowPostMutationError(error);
     }
+  }
+
+  async deletePost(
+    callerId: number | undefined,
+    postId: number,
+  ): Promise<void> {
+    const validCallerId = this.requireCallerId(callerId);
+    const validPostId = this.requirePostId(postId);
+
+    await this.requireCallerExists(validCallerId);
+
+    let storageKey: string | null;
+    try {
+      storageKey = await this.prisma.$transaction(async (tx) => {
+        const existingPost = await tx.post.findUnique({
+          where: { id: validPostId },
+          select: {
+            authorId: true,
+            upload: {
+              select: { storageKey: true },
+            },
+          },
+        });
+        if (!existingPost) {
+          throw new NotFoundException('Post not found');
+        }
+        if (existingPost.authorId !== validCallerId) {
+          throw new ForbiddenException('You can only delete your own posts');
+        }
+
+        await tx.like.deleteMany({ where: { postId: validPostId } });
+        await tx.upload.deleteMany({ where: { postId: validPostId } });
+        await tx.post.delete({
+          where: { id: validPostId, authorId: validCallerId },
+        });
+
+        return existingPost.upload?.storageKey ?? null;
+      });
+    } catch (error) {
+      this.rethrowPostMutationError(error);
+    }
+
+    if (storageKey) {
+      await this.cleanupStoredFile(storageKey, 'after deleting post');
+    }
+  }
+
+  private rethrowPostMutationError(error: unknown): never {
+    if (hasPrismaErrorCode(error, 'P2025')) {
+      throw new NotFoundException('Post not found');
+    }
+    throw error;
   }
 
   private requireCallerId(callerId: number | undefined): number {
@@ -177,12 +226,15 @@ export class PostsService {
     }
   }
 
-  private async cleanupStoredFile(storageKey: string): Promise<void> {
+  private async cleanupStoredFile(
+    storageKey: string,
+    context: string,
+  ): Promise<void> {
     try {
       await this.fileStorage.remove(storageKey);
     } catch (cleanupError) {
       this.logger.error(
-        `Failed to remove uploaded file "${storageKey}" after database failure`,
+        `Failed to remove uploaded file "${storageKey}" ${context}`,
         String(cleanupError),
       );
     }
