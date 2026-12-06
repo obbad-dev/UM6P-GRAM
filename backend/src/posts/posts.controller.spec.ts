@@ -13,6 +13,7 @@ import {
   NotFoundException,
   ParseIntPipe,
   RequestMethod,
+  StreamableFile,
   UnauthorizedException,
   ValidationPipe,
   type INestApplication,
@@ -76,6 +77,18 @@ const VALID_PNG = Buffer.from([
   0xae, 0x42, 0x60, 0x82,
 ]);
 
+const VALID_PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n');
+
+async function readStreamToBuffer(
+  stream: NodeJS.ReadableStream,
+): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
 describe('PostsController', () => {
   describe('unit and metadata', () => {
     let controller: PostsController;
@@ -86,6 +99,7 @@ describe('PostsController', () => {
       deletePost: ReturnType<typeof vi.fn>;
       likePost: ReturnType<typeof vi.fn>;
       unlikePost: ReturnType<typeof vi.fn>;
+      getPostFile: ReturnType<typeof vi.fn>;
     };
 
     const mockCreatedPost: CreatedPost = {
@@ -112,6 +126,7 @@ describe('PostsController', () => {
         deletePost: vi.fn(),
         likePost: vi.fn(),
         unlikePost: vi.fn(),
+        getPostFile: vi.fn(),
       };
       controller = new PostsController(postsService as unknown as PostsService);
     });
@@ -565,6 +580,103 @@ describe('PostsController', () => {
         pipes: [ParseIntPipe],
       });
     });
+
+    it('wraps image bytes in inline StreamableFile for getPostFile', async () => {
+      postsService.getPostFile.mockResolvedValueOnce({
+        buffer: VALID_PNG,
+        mimeType: 'image/png',
+      });
+      const req = { session: { userId: 7 } } as Request;
+
+      const result = await controller.getPostFile(req, 42);
+
+      expect(postsService.getPostFile).toHaveBeenCalledTimes(1);
+      expect(postsService.getPostFile).toHaveBeenCalledWith(7, 42);
+      expect(result).toBeInstanceOf(StreamableFile);
+      expect(result.getHeaders()).toEqual({
+        type: 'image/png',
+        disposition: 'inline',
+        length: VALID_PNG.length,
+      });
+      await expect(readStreamToBuffer(result.getStream())).resolves.toEqual(
+        VALID_PNG,
+      );
+    });
+
+    it('wraps PDF bytes in attachment StreamableFile for getPostFile', async () => {
+      postsService.getPostFile.mockResolvedValueOnce({
+        buffer: VALID_PDF,
+        mimeType: 'application/pdf',
+      });
+      const req = { session: { userId: 7 } } as Request;
+
+      const result = await controller.getPostFile(req, 42);
+
+      expect(postsService.getPostFile).toHaveBeenCalledWith(7, 42);
+      expect(result).toBeInstanceOf(StreamableFile);
+      expect(result.getHeaders()).toEqual({
+        type: 'application/pdf',
+        disposition: 'attachment; filename="post.pdf"',
+        length: VALID_PDF.length,
+      });
+      await expect(readStreamToBuffer(result.getStream())).resolves.toEqual(
+        VALID_PDF,
+      );
+    });
+
+    it('forwards undefined caller ID to postsService.getPostFile when session is missing', async () => {
+      postsService.getPostFile.mockRejectedValueOnce(
+        new UnauthorizedException('Authentication required'),
+      );
+
+      await expect(
+        controller.getPostFile({} as Request, 42),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(postsService.getPostFile).toHaveBeenCalledWith(undefined, 42);
+    });
+
+    it('configures GET /posts/:id/file with SessionAuthGuard, security headers, ParseIntPipe, and parameter metadata', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        PostsController.prototype,
+        'getPostFile',
+      );
+      expect(descriptor).toBeDefined();
+      const handler = descriptor?.value as object;
+
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.GET,
+      );
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(':id/file');
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
+        SessionAuthGuard,
+      ]);
+      const headers = Reflect.getMetadata(HEADERS_METADATA, handler) as unknown[];
+      expect(headers).toHaveLength(2);
+      expect(headers).toEqual(
+        expect.arrayContaining([
+          { name: 'Cache-Control', value: 'no-store' },
+          { name: 'X-Content-Type-Options', value: 'nosniff' },
+        ]),
+      );
+      expect(
+        Reflect.getMetadata(
+          PARAMTYPES_METADATA,
+          PostsController.prototype,
+          'getPostFile',
+        ),
+      ).toEqual([Object, Number]);
+
+      const routeArgs = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        PostsController,
+        'getPostFile',
+      ) as Record<string, { data?: unknown; pipes?: unknown[] }>;
+      expect(routeArgs[`${RouteParamtypes.REQUEST}:0`]).toBeDefined();
+      expect(routeArgs[`${RouteParamtypes.PARAM}:1`]).toMatchObject({
+        data: 'id',
+        pipes: [ParseIntPipe],
+      });
+    });
   });
 
   describe('HTTP posts flow', () => {
@@ -610,6 +722,9 @@ describe('PostsController', () => {
 
     const sendUnlikePost = (id: string) =>
       request(app?.getHttpServer() as Server).delete(`/posts/${id}/like`);
+
+    const sendGetPostFile = (id: string) =>
+      request(app?.getHttpServer() as Server).get(`/posts/${id}/file`);
 
     beforeAll(async () => {
       tempDir = await mkdtemp(path.join(os.tmpdir(), 'posts-controller-'));
@@ -1251,5 +1366,114 @@ describe('PostsController', () => {
         expect(fakePrisma.like.deleteMany).not.toHaveBeenCalled();
       },
     );
+
+    it('returns 200 with inline image bytes and security headers on GET /posts/:id/file', async () => {
+      sessionUserId = callerId;
+      const storageKey = '11111111-1111-4111-8111-111111111111.png';
+      await writeFile(path.join(tempDir, storageKey), VALID_PNG);
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        upload: {
+          storageKey,
+          mimeType: 'image/png',
+        },
+      });
+
+      const response = await sendGetPostFile('42');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toMatch(/^image\/png\b/);
+      expect(response.headers['content-disposition']).toBe('inline');
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.headers['x-content-type-options']).toBe('nosniff');
+      expect(Buffer.isBuffer(response.body)).toBe(true);
+      expect(response.body).toEqual(VALID_PNG);
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 42 },
+        select: {
+          upload: {
+            select: {
+              storageKey: true,
+              mimeType: true,
+            },
+          },
+        },
+      });
+    });
+
+    it('returns 200 with PDF attachment download headers and bytes on GET /posts/:id/file', async () => {
+      sessionUserId = callerId;
+      const storageKey = '22222222-2222-4222-8222-222222222222.pdf';
+      await writeFile(path.join(tempDir, storageKey), VALID_PDF);
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        upload: {
+          storageKey,
+          mimeType: 'application/pdf',
+        },
+      });
+
+      const response = await sendGetPostFile('42');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toMatch(/^application\/pdf\b/);
+      expect(response.headers['content-disposition']).toBe(
+        'attachment; filename="post.pdf"',
+      );
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.headers['x-content-type-options']).toBe('nosniff');
+      expect(Buffer.isBuffer(response.body)).toBe(true);
+      expect(response.body).toEqual(VALID_PDF);
+    });
+
+    it('returns 401 on GET /posts/:id/file when there is no valid session', async () => {
+      const response = await sendGetPostFile('42');
+
+      expect(response.status).toBe(401);
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+    });
+
+    it.each(['abc', '0', '-1'])(
+      'returns 400 on GET /posts/%s/file when signed in with invalid post ID',
+      async (invalidId) => {
+        sessionUserId = callerId;
+
+        const response = await sendGetPostFile(invalidId);
+
+        expect(response.status).toBe(400);
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns 404 on GET /posts/:id/file when the post does not exist', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      const response = await sendGetPostFile('404');
+
+      expect(response.status).toBe(404);
+    });
+
+    it('returns 404 on GET /posts/:id/file when the post has no upload record', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({ upload: null });
+
+      const response = await sendGetPostFile('42');
+
+      expect(response.status).toBe(404);
+    });
+
+    it('returns 404 on GET /posts/:id/file when the file is missing on disk', async () => {
+      sessionUserId = callerId;
+      fakePrisma.post.findUnique.mockResolvedValueOnce({
+        upload: {
+          storageKey: '33333333-3333-4333-8333-333333333333.png',
+          mimeType: 'image/png',
+        },
+      });
+
+      const response = await sendGetPostFile('42');
+
+      expect(response.status).toBe(404);
+    });
   });
 });

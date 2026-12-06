@@ -14,6 +14,8 @@ import type { UpdatePostDto } from './dto/update-post.dto.js';
 import type { PostUploadedFile } from './pipes/post-file-validation.pipe.js';
 import { PostFileStorageService } from './storage/post-file-storage.service.js';
 
+const POSTS_PAGE_SIZE = 20;
+
 const SAFE_POST_SELECT = {
   id: true,
   content: true,
@@ -51,6 +53,16 @@ export interface SafePost {
 }
 
 export type CreatedPost = SafePost;
+
+export interface PostFileResult {
+  buffer: Buffer;
+  mimeType: string;
+}
+
+export interface PostsListResult {
+  items: SafePost[];
+  nextCursor: number | null;
+}
 
 @Injectable()
 export class PostsService {
@@ -116,6 +128,40 @@ export class PostsService {
       throw new NotFoundException('Post not found');
     }
     return post;
+  }
+
+  async listPosts(
+    callerId: number | undefined,
+    beforeId?: number,
+  ): Promise<PostsListResult> {
+    const validCallerId = this.requireCallerId(callerId);
+
+    if (beforeId !== undefined && !isValidIntId(beforeId)) {
+      throw new BadRequestException('Invalid cursor ID');
+    }
+
+    await this.requireCallerExists(validCallerId);
+
+    const where: {
+      id?: { lt: number };
+    } = {};
+
+    if (beforeId !== undefined) {
+      where.id = { lt: beforeId };
+    }
+
+    const rows = await this.prisma.post.findMany({
+      where,
+      orderBy: { id: 'desc' },
+      take: POSTS_PAGE_SIZE + 1,
+      select: SAFE_POST_SELECT,
+    });
+
+    const hasMore = rows.length > POSTS_PAGE_SIZE;
+    const items = rows.slice(0, POSTS_PAGE_SIZE);
+    const nextCursor = hasMore ? items[items.length - 1].id : null;
+
+    return { items, nextCursor };
   }
 
   async updatePost(
@@ -241,6 +287,42 @@ export class PostsService {
         postId: validPostId,
       },
     });
+  }
+
+  async getPostFile(
+    callerId: number | undefined,
+    postId: number,
+  ): Promise<PostFileResult> {
+    const validCallerId = this.requireCallerId(callerId);
+    const validPostId = this.requirePostId(postId);
+
+    await this.requireCallerExists(validCallerId);
+
+    const post = await this.prisma.post.findUnique({
+      where: { id: validPostId },
+      select: {
+        upload: {
+          select: {
+            storageKey: true,
+            mimeType: true,
+          },
+        },
+      },
+    });
+
+    if (!post) {
+      throw new NotFoundException('Post not found');
+    }
+    if (!post.upload) {
+      throw new NotFoundException('File not found');
+    }
+
+    const buffer = await this.fileStorage.read(post.upload.storageKey);
+
+    return {
+      buffer,
+      mimeType: post.upload.mimeType,
+    };
   }
 
   private rethrowPostMutationError(error: unknown): never {

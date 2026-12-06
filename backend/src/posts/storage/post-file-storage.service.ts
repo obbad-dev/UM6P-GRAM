@@ -1,5 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { mkdir, open, unlink } from 'node:fs/promises';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { PostUploadedFile } from '../pipes/post-file-validation.pipe.js';
 
@@ -60,12 +64,20 @@ export class PostFileStorageService {
     return storageKey;
   }
 
-  async remove(storageKey: string) {
-    if (typeof storageKey !== 'string' || !STORAGE_KEY_REGEX.test(storageKey)) {
-      throw new BadRequestException('Invalid storage key');
+  async read(storageKey: string): Promise<Buffer> {
+    const targetPath = this.resolveSafeTargetPath(storageKey);
+    try {
+      return await readFile(targetPath);
+    } catch (error) {
+      if (isMissingFileError(error)) {
+        throw new NotFoundException('File not found');
+      }
+      throw error;
     }
+  }
 
-    const targetPath = path.join(this.storageDir, storageKey);
+  async remove(storageKey: string) {
+    const targetPath = this.resolveSafeTargetPath(storageKey);
     try {
       await unlink(targetPath);
     } catch (error) {
@@ -74,5 +86,12 @@ export class PostFileStorageService {
       }
       throw error;
     }
+  }
+
+  private resolveSafeTargetPath(storageKey: string): string {
+    if (typeof storageKey !== 'string' || !STORAGE_KEY_REGEX.test(storageKey)) {
+      throw new BadRequestException('Invalid storage key');
+    }
+    return path.join(this.storageDir, storageKey);
   }
 }

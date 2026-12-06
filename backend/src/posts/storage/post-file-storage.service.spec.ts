@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { promises as fsPromises } from 'node:fs';
 import {
   mkdir,
@@ -211,6 +211,67 @@ describe('PostFileStorageService', () => {
 
       await expect(service.remove(dirAsKey)).rejects.toMatchObject({
         code: expect.stringMatching(/EISDIR|EPERM/),
+      });
+    });
+  });
+
+  describe('read', () => {
+    it('reads and returns a Buffer matching saved bytes for an existing file key', async () => {
+      const inputBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xde, 0xad, 0xbe, 0xef]);
+      const storageKey = await service.save(
+        makeValidatedFile(inputBytes, 'image/png'),
+      );
+
+      const content = await service.read(storageKey);
+
+      expect(Buffer.isBuffer(content)).toBe(true);
+      expect(content).toEqual(inputBytes);
+    });
+
+    it.each([
+      ['path traversal ../secret.txt', '../secret.txt'],
+      [
+        'nested traversal ../550e8400-e29b-41d4-a716-446655440000.png',
+        '../550e8400-e29b-41d4-a716-446655440000.png',
+      ],
+      ['subdirectory path', 'sub/550e8400-e29b-41d4-a716-446655440000.png'],
+      ['absolute path', '/550e8400-e29b-41d4-a716-446655440000.png'],
+      ['disallowed extension .txt', '550e8400-e29b-41d4-a716-446655440000.txt'],
+      ['non-UUID filename', 'secret.txt'],
+      ['empty string', ''],
+      ['null', null as unknown as string],
+    ])(
+      'rejects invalid storage key (%s) with 400 before touching the filesystem',
+      async (_, badKey) => {
+        const outsideSecretPath = path.join(tempDir, 'secret.txt');
+        const subService = new PostFileStorageService(path.join(tempDir, 'sub'));
+        await writeFile(outsideSecretPath, Buffer.from('top-secret'));
+
+        await expect(subService.read(badKey)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+      },
+    );
+
+    it('throws 404 NotFoundException("File not found") for a valid key of a missing file', async () => {
+      const missingKey = '550e8400-e29b-41d4-a716-446655440000.png';
+
+      try {
+        await service.read(missingKey);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('File not found');
+      }
+    });
+
+    it('rethrows non-ENOENT filesystem errors unchanged', async () => {
+      const dirAsKey = '550e8400-e29b-41d4-a716-446655440000.png';
+      await mkdir(path.join(tempDir, dirAsKey));
+
+      await expect(service.read(dirAsKey)).rejects.toMatchObject({
+        code: 'EISDIR',
       });
     });
   });

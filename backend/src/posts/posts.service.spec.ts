@@ -9,6 +9,8 @@ import {
 import {
   PostsService,
   type CreatedPost,
+  type PostFileResult,
+  type PostsListResult,
   type SafePost,
 } from './posts.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -1507,5 +1509,440 @@ describe('PostsService - unlikePost', () => {
 
       await expect(service.unlikePost(callerId, 42)).rejects.toBe(dbError);
     });
+  });
+});
+
+describe('PostsService - getPostFile', () => {
+  let service: PostsService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    post: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+  };
+  let fakeFileStorage: {
+    read: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+  };
+
+  const callerId = 7;
+  const storedKey = '550e8400-e29b-41d4-a716-446655440000.png';
+  const fileBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+
+  beforeEach(() => {
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: callerId }),
+      },
+      post: {
+        findUnique: vi.fn().mockResolvedValue({
+          upload: {
+            storageKey: storedKey,
+            mimeType: 'image/png',
+          },
+        }),
+      },
+    };
+    fakeFileStorage = {
+      read: vi.fn().mockResolvedValue(fileBytes),
+      save: vi.fn(),
+      remove: vi.fn(),
+    };
+
+    service = new PostsService(
+      fakePrisma as unknown as PrismaService,
+      fakeFileStorage as unknown as PostFileStorageService,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('caller and postId validation', () => {
+    it.each([
+      ['undefined', undefined],
+      ['null', null as unknown as number],
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 7.5],
+      ['NaN', Number.NaN],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '7' as unknown as number],
+    ])(
+      'throws 401 for invalid caller ID (%s) before validating postId or touching DB/storage',
+      async (_, invalidCallerId) => {
+        await expect(
+          service.getPostFile(invalidCallerId, -1),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+        expect(fakeFileStorage.read).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['zero', 0],
+      ['negative', -1],
+      ['float', 42.5],
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['above INT_MAX', 2_147_483_648],
+      ['string ID', '42' as unknown as number],
+      ['null', null as unknown as number],
+      ['undefined', undefined as unknown as number],
+    ])(
+      'throws 400 for invalid postId (%s) before any database or storage calls',
+      async (_, invalidPostId) => {
+        await expect(
+          service.getPostFile(callerId, invalidPostId),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+        expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+        expect(fakeFileStorage.read).not.toHaveBeenCalled();
+      },
+    );
+
+    it('throws 401 when caller disappeared before looking up the post', async () => {
+      fakePrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.getPostFile(callerId, 42)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+
+      expect(fakePrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: callerId },
+        select: { id: true },
+      });
+      expect(fakePrisma.post.findUnique).not.toHaveBeenCalled();
+      expect(fakeFileStorage.read).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reading post file', () => {
+    it('allows any signed-in user to read file bytes and returns only buffer and mimeType', async () => {
+      const result: PostFileResult = await service.getPostFile(callerId, 42);
+
+      expect(result).toEqual({
+        buffer: fileBytes,
+        mimeType: 'image/png',
+      });
+      expect(Object.keys(result).sort()).toEqual(['buffer', 'mimeType']);
+
+      expect(
+        fakePrisma.user.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakePrisma.post.findUnique.mock.invocationCallOrder[0]);
+      expect(
+        fakePrisma.post.findUnique.mock.invocationCallOrder[0],
+      ).toBeLessThan(fakeFileStorage.read.mock.invocationCallOrder[0]);
+
+      expect(fakePrisma.post.findUnique).toHaveBeenCalledWith({
+        where: { id: 42 },
+        select: {
+          upload: {
+            select: {
+              storageKey: true,
+              mimeType: true,
+            },
+          },
+        },
+      });
+      expect(fakeFileStorage.read).toHaveBeenCalledWith(storedKey);
+      expect(fakeFileStorage.save).not.toHaveBeenCalled();
+      expect(fakeFileStorage.remove).not.toHaveBeenCalled();
+    });
+
+    it.each([1, 2_147_483_647])(
+      'accepts boundary valid postId %i',
+      async (validPostId) => {
+        await expect(
+          service.getPostFile(callerId, validPostId),
+        ).resolves.toEqual({
+          buffer: fileBytes,
+          mimeType: 'image/png',
+        });
+
+        expect(fakePrisma.post.findUnique).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { id: validPostId },
+          }),
+        );
+      },
+    );
+
+    it('throws 404 "Post not found" when the post does not exist', async () => {
+      fakePrisma.post.findUnique.mockResolvedValueOnce(null);
+
+      try {
+        await service.getPostFile(callerId, 404);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('Post not found');
+      }
+
+      expect(fakeFileStorage.read).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 "File not found" when the post has no upload record', async () => {
+      fakePrisma.post.findUnique.mockResolvedValueOnce({ upload: null });
+
+      try {
+        await service.getPostFile(callerId, 42);
+        expect.fail('Should have thrown NotFoundException');
+      } catch (err) {
+        expect(err).toBeInstanceOf(NotFoundException);
+        expect((err as NotFoundException).getStatus()).toBe(404);
+        expect((err as NotFoundException).message).toBe('File not found');
+      }
+
+      expect(fakeFileStorage.read).not.toHaveBeenCalled();
+    });
+
+    it('propagates 404 NotFoundException("File not found") when disk file is missing', async () => {
+      fakeFileStorage.read.mockRejectedValueOnce(
+        new NotFoundException('File not found'),
+      );
+
+      await expect(service.getPostFile(callerId, 42)).rejects.toMatchObject({
+        status: 404,
+        message: 'File not found',
+      });
+    });
+
+    it('propagates unexpected storage or database errors unchanged', async () => {
+      const storageError = new Error('Disk read failed');
+      fakeFileStorage.read.mockRejectedValueOnce(storageError);
+
+      await expect(service.getPostFile(callerId, 42)).rejects.toBe(
+        storageError,
+      );
+    });
+  });
+});
+
+describe('PostsService - listPosts', () => {
+  let service: PostsService;
+  let fakePrisma: {
+    user: {
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+    post: {
+      findMany: ReturnType<typeof vi.fn>;
+    };
+  };
+  let fakeFileStorage: {
+    save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
+    read: ReturnType<typeof vi.fn>;
+  };
+
+  const callerId = 7;
+
+  const makeSafePosts = (ids: number[]): SafePost[] =>
+    ids.map((id, idx) => ({
+      id,
+      content: `Post ${id}`,
+      createdAt: new Date(Date.UTC(2026, 11, 6, 12, 0, idx)),
+      updatedAt: new Date(Date.UTC(2026, 11, 6, 12, 0, idx)),
+      author: {
+        id: 100 + idx,
+        username: `student_${100 + idx}`,
+      },
+      upload:
+        idx % 2 === 0
+          ? {
+              id: 500 + id,
+              mimeType: 'image/png',
+              sizeBytes: 128,
+            }
+          : null,
+    }));
+
+  const expectResultType = (result: PostsListResult): PostsListResult => result;
+
+  beforeEach(() => {
+    fakePrisma = {
+      user: {
+        findUnique: vi.fn().mockResolvedValue({ id: callerId }),
+      },
+      post: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    };
+    fakeFileStorage = {
+      save: vi.fn(),
+      remove: vi.fn(),
+      read: vi.fn(),
+    };
+
+    service = new PostsService(
+      fakePrisma as unknown as PrismaService,
+      fakeFileStorage as unknown as PostFileStorageService,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['null', null as unknown as number],
+    ['zero', 0],
+    ['negative', -1],
+    ['float', 7.5],
+    ['NaN', Number.NaN],
+    ['above INT_MAX', 2_147_483_648],
+    ['string', '7' as unknown as number],
+  ])(
+    'rejects invalid callerId (%s) with 401 before querying database',
+    async (_, badCallerId) => {
+      await expect(
+        service.listPosts(badCallerId as number | undefined),
+      ).rejects.toMatchObject({
+        status: 401,
+        message: 'Authentication required',
+      });
+
+      expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['null', null as unknown as number],
+    ['zero', 0],
+    ['negative', -1],
+    ['float', 4.5],
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['above INT_MAX', 2_147_483_648],
+    ['string', '42' as unknown as number],
+  ])(
+    'rejects invalid beforeId (%s) with 400 before querying database',
+    async (_, badBeforeId) => {
+      await expect(service.listPosts(callerId, badBeforeId)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+      expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('prioritizes 401 over 400 when callerId and beforeId are both invalid', async () => {
+    await expect(service.listPosts(0, 0)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+
+    expect(fakePrisma.user.findUnique).not.toHaveBeenCalled();
+    expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
+  });
+
+  it('throws 401 when caller does not exist in database', async () => {
+    fakePrisma.user.findUnique.mockResolvedValueOnce(null);
+
+    await expect(service.listPosts(callerId)).rejects.toMatchObject({
+      status: 401,
+      message: 'Authentication required',
+    });
+
+    expect(fakePrisma.post.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns empty items and null nextCursor when there are no posts', async () => {
+    const result = expectResultType(await service.listPosts(callerId));
+
+    expect(result).toEqual({ items: [], nextCursor: null });
+    expect(fakePrisma.post.findMany).toHaveBeenCalledTimes(1);
+    expect(fakePrisma.post.findMany).toHaveBeenCalledWith({
+      where: {},
+      orderBy: { id: 'desc' },
+      take: 21,
+      select: {
+        id: true,
+        content: true,
+        createdAt: true,
+        updatedAt: true,
+        author: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+        upload: {
+          select: {
+            id: true,
+            mimeType: true,
+            sizeBytes: true,
+          },
+        },
+      },
+    });
+  });
+
+  it('returns all matching posts from all authors and null nextCursor when at most 20 rows exist', async () => {
+    const ids = Array.from({ length: 20 }, (_, i) => 50 - i);
+    const posts = makeSafePosts(ids);
+    fakePrisma.post.findMany.mockResolvedValueOnce(posts);
+
+    const result = await service.listPosts(callerId);
+
+    expect(result.items).toHaveLength(20);
+    expect(result.items).toEqual(posts);
+    expect(result.nextCursor).toBeNull();
+  });
+
+  it('returns first 20 items and sets nextCursor to the 20th post ID when 21 rows exist', async () => {
+    const ids = Array.from({ length: 21 }, (_, i) => 100 - i);
+    const posts = makeSafePosts(ids);
+    fakePrisma.post.findMany.mockResolvedValueOnce(posts);
+
+    const result = await service.listPosts(callerId);
+
+    expect(result.items).toHaveLength(20);
+    expect(result.items).toEqual(posts.slice(0, 20));
+    // 20th returned post ID is 81; 21st fetched row (ID 80) is excluded.
+    expect(result.nextCursor).toBe(81);
+  });
+
+  it.each([1, 42, 2_147_483_647])(
+    'filters with id < beforeId (%i) when beforeId is supplied',
+    async (beforeId) => {
+      const posts =
+        beforeId > 1 ? makeSafePosts([beforeId - 1]) : makeSafePosts([]);
+      fakePrisma.post.findMany.mockResolvedValueOnce(posts);
+
+      const result = await service.listPosts(callerId, beforeId);
+
+      expect(fakePrisma.post.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { lt: beforeId } },
+          orderBy: { id: 'desc' },
+          take: 21,
+        }),
+      );
+      expect(result).toEqual({
+        items: posts,
+        nextCursor: null,
+      });
+      for (const item of result.items) {
+        expect(item.id).toBeLessThan(beforeId);
+      }
+    },
+  );
+
+  it('propagates unexpected database errors from caller lookup or findMany unchanged', async () => {
+    const dbError = new Error('Database query failed');
+    fakePrisma.post.findMany.mockRejectedValueOnce(dbError);
+
+    await expect(service.listPosts(callerId, 42)).rejects.toBe(dbError);
   });
 });
