@@ -6,7 +6,6 @@ import Sidebar from './components/Sidebar'
 import PageHeader from './components/PageHeader'
 import Feed from './pages/feed'
 import ContentLayout from './components/ContentLayout'
-import './App.css'
 
 function App() {
   return (

@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import AuthHero from './AuthHero'
 import Brand from './Brand'
+import './AuthLayout.css'
 
 function AuthLayout() {
   return (

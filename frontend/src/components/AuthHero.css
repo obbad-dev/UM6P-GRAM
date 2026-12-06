@@ -1,0 +1,95 @@
+.left-panel {
+  position: relative;
+  min-width: 0;
+  padding: 50px;
+  background-color: #f8eee5;
+  border-radius: 18px;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9b7966;
+  margin-bottom: 70px;
+}
+
+.hero-title {
+  font-size: 54px;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  color: #242830;
+  margin-bottom: 24px;
+}
+
+.dot {
+  color: #f25736;
+}
+
+.hero-description {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #9b7966;
+  margin-bottom: 36px;
+}
+
+.photo-container {
+  position: relative;
+  width: 100%;
+}
+
+.campus-photo {
+  width: 100%;
+  height: clamp(350px, 50vh, 500px);
+  object-fit: cover;
+  border-radius: 65px 8px 8px 8px;
+  display: block;
+}
+
+.location-badge {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  background: white;
+  color: #242830;
+  padding: 10px 14px;
+  border-radius: 30px;
+  font-size: 12px;
+}
+
+.campus-star {
+  position: absolute;
+  top: 42px;
+  right: 50px;
+  font-size: 36px;
+  color: #ed5b35;
+  font-weight: 300;
+}
+
+.campus-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+  font-size: 11px;
+  color: #9b7966;
+}
+
+@media (max-width: 1100px) {
+  .left-panel {
+    padding: 35px;
+  }
+
+  .hero-title {
+    font-size: 44px;
+  }
+
+  .campus-star {
+    right: 35px;
+  }
+}
+
+@media (max-width: 768px) {
+  .left-panel {
+    display: none;
+  }
+}

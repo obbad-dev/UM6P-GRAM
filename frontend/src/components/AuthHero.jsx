@@ -1,4 +1,5 @@
 import campusPhoto from '../assets/campus-photo.jpg'
+import './AuthHero.css'
 
 function AuthHero() {
   return (
