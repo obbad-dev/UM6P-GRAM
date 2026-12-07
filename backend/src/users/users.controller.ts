@@ -7,17 +7,33 @@ import {
   Patch,
   Param,
   ParseIntPipe,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { type Request } from 'express';
-import { UsersService } from './users.service.js';
+import { UsersService, type UsersSearchResult } from './users.service.js';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard.js';
+import { SearchUsersQueryDto } from './dto/search-users-query.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Get()
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  searchUsers(
+    @Req() request: Request,
+    @Query() query: SearchUsersQueryDto,
+  ): Promise<UsersSearchResult> {
+    return this.usersService.searchUsers(
+      request.session?.userId,
+      query.q,
+      query.afterId,
+    );
+  }
 
   @Get(':id')
   @UseGuards(SessionAuthGuard)
