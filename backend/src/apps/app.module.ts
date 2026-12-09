@@ -5,6 +5,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { FriendsModule } from '../friends/friends.module.js';
 import { PostsModule } from '../posts/posts.module.js';
+import { ApiKeysModule } from '../api-keys/api-keys.module.js';
+import { PublicApiModule } from '../public-api/public-api.module.js';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { PostsModule } from '../posts/posts.module.js';
     UsersModule, 
     FriendsModule,
     PostsModule,
+    ApiKeysModule,
+    PublicApiModule,
   ],
 })
 export class AppModule {}
