@@ -8,5 +8,6 @@ import { AuthModule } from '../auth/auth.module.js';
   imports: [PrismaModule, AuthModule],
   controllers: [FriendsController],
   providers: [FriendsService],
+  exports: [FriendsService],
 })
 export class FriendsModule {}
