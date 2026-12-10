@@ -1,9 +1,11 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import { buildSessionOptions } from './auth/session-options.js';
 import { AppModule } from './apps/app.module.js';
+import { PublicApiModule } from './public-api/public-api.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -37,6 +39,16 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('UM6P Gram Public API')
+    .setVersion('1.0')
+    .addServer('/api')
+    .build();
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig, {
+    include: [PublicApiModule],
+  });
+  SwaggerModule.setup('docs', app, swaggerDocument);
 
   await app.listen(process.env.PORT ?? 3000);
 }
