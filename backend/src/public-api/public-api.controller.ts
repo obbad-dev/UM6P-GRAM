@@ -8,12 +8,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiSecurity } from '@nestjs/swagger';
+import { ApiQuery, ApiSecurity } from '@nestjs/swagger';
 
 import {
   ApiKeyGuard,
   type ApiKeyRequest,
 } from '../api-keys/guards/api-key.guard.js';
+import { INT_MAX } from '../common/int-id.js';
 
 import { ListFriendsQueryDto } from '../friends/dto/list-friends-query.dto.js';
 import {
@@ -36,6 +37,8 @@ import {
   type UsersSearchResult,
 } from '../users/users.service.js';
 
+const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
+
 @Controller('public')
 @UseGuards(ApiKeyGuard)
 @ApiSecurity('publicApiKey')
@@ -48,6 +51,12 @@ export class PublicApiController {
 
   @Get('posts')
   @Header('Cache-Control', 'no-store')
+  @ApiQuery({
+    name: 'beforeId',
+    required: false,
+    description: 'Optional integer. Use `nextCursor` to fetch older posts.',
+    schema: cursorSchema,
+  })
   listPosts(
     @Req() request: ApiKeyRequest,
     @Query() query: ListPostsQueryDto,
@@ -66,6 +75,19 @@ export class PublicApiController {
 
   @Get('users')
   @Header('Cache-Control', 'no-store')
+  @ApiQuery({
+    name: 'q',
+    required: true,
+    type: String,
+    description: 'Username search text, 1–20 characters after trimming.',
+  })
+  @ApiQuery({
+    name: 'afterId',
+    required: false,
+    description:
+      'Optional integer. Use `nextCursor` from the previous search page.',
+    schema: cursorSchema,
+  })
   searchUsers(
     @Req() request: ApiKeyRequest,
     @Query() query: SearchUsersQueryDto,
@@ -85,6 +107,13 @@ export class PublicApiController {
 
   @Get('friends')
   @Header('Cache-Control', 'no-store')
+  @ApiQuery({
+    name: 'afterId',
+    required: false,
+    description:
+      'Optional integer. Use `nextCursor` from the previous friends page.',
+    schema: cursorSchema,
+  })
   listFriends(
     @Req() request: ApiKeyRequest,
     @Query() query: ListFriendsQueryDto,
