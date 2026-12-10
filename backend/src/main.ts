@@ -44,6 +44,7 @@ async function bootstrap() {
     .setTitle('UM6P Gram Public API')
     .setVersion('1.0')
     .addServer('/api')
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'X-API-Key' }, 'publicApiKey')
     .build();
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig, {
     include: [PublicApiModule],

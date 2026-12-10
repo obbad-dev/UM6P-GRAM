@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiSecurity } from '@nestjs/swagger';
 
 import {
   ApiKeyGuard,
@@ -37,6 +38,7 @@ import {
 
 @Controller('public')
 @UseGuards(ApiKeyGuard)
+@ApiSecurity('publicApiKey')
 export class PublicApiController {
   constructor(
     private readonly postsService: PostsService,
