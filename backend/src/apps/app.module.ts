@@ -7,6 +7,7 @@ import { FriendsModule } from '../friends/friends.module.js';
 import { PostsModule } from '../posts/posts.module.js';
 import { ApiKeysModule } from '../api-keys/api-keys.module.js';
 import { PublicApiModule } from '../public-api/public-api.module.js';
+import { LikesModule } from '../likes/likes.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { PublicApiModule } from '../public-api/public-api.module.js';
     PostsModule,
     ApiKeysModule,
     PublicApiModule,
+    LikesModule,
   ],
 })
 export class AppModule {}

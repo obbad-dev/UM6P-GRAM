@@ -6,6 +6,7 @@ import connectPgSimple from 'connect-pg-simple';
 import { buildSessionOptions } from './auth/session-options.js';
 import { AppModule } from './apps/app.module.js';
 import { PublicApiModule } from './public-api/public-api.module.js';
+import { SessionIoAdapter } from './chat/session-io.adapter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -29,8 +30,11 @@ async function bootstrap() {
     store,
     isProduction,
   );
-
-  app.use(session(sessionOptions));
+  const sessionMiddleware = session(sessionOptions);
+  app.use(sessionMiddleware);
+  app.useWebSocketAdapter(
+	new	SessionIoAdapter(app, sessionMiddleware),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({
