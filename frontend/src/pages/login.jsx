@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useContext } from 'react'
 import Button from '../components/Button'
 import Input from '../components/Input'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { AuthContext } from '../context/AuthContext'
 import './auth.css'
 
 function Login() {
@@ -9,7 +10,7 @@ function Login() {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const navigate = useNavigate()
+  const { setUser } = useContext(AuthContext); 
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -28,7 +29,7 @@ function Login() {
       const data = await response.json()
 
       if (response.ok) {
-        navigate('/feed', { replace: true })
+        setUser(data);
         return
       }
 
