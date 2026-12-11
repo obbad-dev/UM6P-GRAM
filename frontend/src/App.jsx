@@ -5,6 +5,8 @@ import Register from './pages/register'
 import Sidebar from './components/Sidebar'
 import PageHeader from './components/PageHeader'
 import Feed from './pages/feed'
+import Profile from './pages/profile'
+import Friends from './pages/friends'
 import ContentLayout from './components/ContentLayout'
 
 function App() {
@@ -31,18 +33,10 @@ function App() {
            <Route path="/feed" element={<Feed />} />
             
 
-          <Route
-            path="/friends"
-            element={
-              <PageHeader
-                title="Your people"
-                subtitle="Good connections start right here."
-              />
-            }
-          />
+         <Route path="/friends" element={<Friends />} />
 
           <Route path="/messages" element={<PageHeader title="Messages" />} />
-          <Route path="/profile" element={<PageHeader title="My profile" />} />
+          <Route path="/profile" element={<Profile />} />
 
           <Route
             path="/posts/new"
