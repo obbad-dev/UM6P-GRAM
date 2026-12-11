@@ -25,16 +25,18 @@ export default function Profile() {
                 </button>
               </div>
 
-              <h2>Yassine Amrani</h2>
-              <p>@yassine.amrani</p>
-              <p>Computer science, good coffee &amp; campus sunsets.</p>
-              <p>School of Computer Science · UM6P</p>
-              <hr />
-              <p>2 posts · 3 friends</p>
+              <h2 className='profile-name'>Yassine Amrani</h2>
+              <p className='profile-username'>@yassine.amrani</p>
+              <p className='profile-bio'>Computer science, good coffee &amp; campus sunsets.</p>
+              <p className='profile-school'>School of Computer Science · UM6P</p>
+              <div className='profile-stats'>
+                <span><strong>2</strong> posts</span> 
+                <span><strong>3</strong> friends</span> 
+              </div>
             </div>
           </section>
 
-          <h2>Your moments</h2>
+          <h2 className='profile-moments-title'>Your moments</h2>
         </div>
       </ContentLayout>
     </>
