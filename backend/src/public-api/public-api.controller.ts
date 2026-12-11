@@ -8,7 +8,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiQuery, ApiSecurity } from '@nestjs/swagger';
+import { ApiOkResponse, ApiQuery, ApiSecurity } from '@nestjs/swagger';
 
 import {
   ApiKeyGuard,
@@ -36,6 +36,7 @@ import {
   type PublicUserProfile,
   type UsersSearchResult,
 } from '../users/users.service.js';
+import { PublicUserProfileDto } from './dto/public-user-profile.dto.js';
 
 const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
 
@@ -101,6 +102,7 @@ export class PublicApiController {
 
   @Get('users/:id')
   @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ description: 'The user profile', type: PublicUserProfileDto })
   getProfile(@Param('id', ParseIntPipe) id: number): Promise<PublicUserProfile> {
     return this.usersService.getProfile(id);
   }
