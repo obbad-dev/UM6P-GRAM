@@ -95,72 +95,70 @@ export default function Friends() {
         subtitle="Good connections start right here."
       />
 
-      <div className="friends-page">
-        <ContentLayout>
-          <section className="friends-column" aria-labelledby="friends-title">
-            <header className="friends-intro">
-              <p className="friends-eyebrow">Life is better connected</p>
-              <h2 id="friends-title">Find your kind of people.</h2>
-              <p>Classmates today. Connections for a lifetime.</p>
-            </header>
+      <ContentLayout>
+        <section className="friends-column" aria-labelledby="friends-title">
+          <header className="friends-intro">
+            <p className="friends-eyebrow">Life is better connected</p>
+            <h2 id="friends-title">Find your kind of people.</h2>
+            <p>Classmates today. Connections for a lifetime.</p>
+          </header>
 
-            <label className="friends-search">
-              <Search size={17} aria-hidden="true" />
-              <input
-                type="search"
-                aria-label="Search students or schools"
-                placeholder="Search students or schools..."
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value)
-                  setNotice('')
-                }}
+          <label className="friends-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search students or schools"
+              placeholder="Search students or schools..."
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setNotice('')
+              }}
+            />
+          </label>
+
+          <div className="friends-tabs" role="group" aria-label="People filter">
+            <button
+              type="button"
+              aria-pressed={activeTab === 'friends'}
+              onClick={() => changeTab('friends')}
+            >
+              My friends <span className="friends-count">{friendCount}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={activeTab === 'discover'}
+              onClick={() => changeTab('discover')}
+            >
+              Discover people
+            </button>
+          </div>
+
+          {notice && <p className="friends-notice" role="status">{notice}</p>}
+
+          <div className="friends-grid">
+            {visiblePeople.map((person) => (
+              <FriendCard
+                key={person.id}
+                person={person}
+                onAdd={(student) => updateFriendship(student, true)}
+                onRemove={(student) => updateFriendship(student, false)}
               />
-            </label>
+            ))}
+          </div>
 
-            <div className="friends-tabs" role="group" aria-label="People filter">
-              <button
-                type="button"
-                aria-pressed={activeTab === 'friends'}
-                onClick={() => changeTab('friends')}
-              >
-                My friends <span className="friends-count">{friendCount}</span>
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={activeTab === 'discover'}
-                onClick={() => changeTab('discover')}
-              >
-                Discover people
-              </button>
-            </div>
-
-            {notice && <p className="friends-notice" role="status">{notice}</p>}
-
-            <div className="friends-grid">
-              {visiblePeople.map((person) => (
-                <FriendCard
-                  key={person.id}
-                  person={person}
-                  onAdd={(student) => updateFriendship(student, true)}
-                  onRemove={(student) => updateFriendship(student, false)}
-                />
-              ))}
-            </div>
-
-            {visiblePeople.length === 0 && (
-              <p className="friends-empty">
-                {query
-                  ? `No students match “${search.trim()}”.`
-                  : activeTab === 'friends'
-                    ? 'Your friends list is empty. Open Discover people to add someone.'
-                    : 'You are already friends with everyone in this demo.'}
-              </p>
-            )}
-          </section>
-        </ContentLayout>
-      </div>
+          {visiblePeople.length === 0 && (
+            <p className="friends-empty">
+              {query
+                ? `No students match “${search.trim()}”.`
+                : activeTab === 'friends'
+                  ? 'Your friends list is empty. Open Discover people to add someone.'
+                  : 'You are already friends with everyone in this demo.'}
+            </p>
+          )}
+        </section>
+      </ContentLayout>
     </>
   )
 }
