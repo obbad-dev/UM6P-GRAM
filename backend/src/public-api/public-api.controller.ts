@@ -36,6 +36,8 @@ import {
   type PublicUserProfile,
   type UsersSearchResult,
 } from '../users/users.service.js';
+import { PublicPostDto } from './dto/public-post.dto.js';
+import { PublicPostsPageDto } from './dto/public-posts-page.dto.js';
 import { PublicProfilesPageDto } from './dto/public-profiles-page.dto.js';
 import { PublicUserProfileDto } from './dto/public-user-profile.dto.js';
 
@@ -53,6 +55,7 @@ export class PublicApiController {
 
   @Get('posts')
   @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PublicPostsPageDto })
   @ApiQuery({
     name: 'beforeId',
     required: false,
@@ -68,6 +71,7 @@ export class PublicApiController {
 
   @Get('posts/:id')
   @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PublicPostDto })
   getPost(
     @Req() request: ApiKeyRequest,
     @Param('id', ParseIntPipe) id: number,
