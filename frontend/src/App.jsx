@@ -6,19 +6,22 @@ import PageHeader from './components/PageHeader'
 import Feed from './pages/feed'
 import CampusLayout from './components/CampusLayout'
 import ProtectedRoute from './components/ProtectedRoute'
+import GuestRoute from './components/GuestRoute'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<AuthLayout />}>
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+        <Route element={<GuestRoute />}>
+          <Route element={<AuthLayout />}>
+            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
         </Route>
 
         <Route element={<ProtectedRoute />}>
-          <Route element={<CampusLayout/>}>
+          <Route element={<CampusLayout />}>
             <Route path="/feed" element={<Feed />} />
             <Route path="/friends" element={<PageHeader title="Your people" subtitle="Good connections start right here."/>}/>
             <Route path="/messages" element={<PageHeader title="Messages" />} />
