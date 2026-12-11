@@ -253,6 +253,7 @@ export type UploadWhereInput = {
   userId?: Prisma.IntFilter<"Upload"> | number
   postId?: Prisma.IntNullableFilter<"Upload"> | number | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  profileImageFor?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   post?: Prisma.XOR<Prisma.PostNullableScalarRelationFilter, Prisma.PostWhereInput> | null
 }
 
@@ -266,6 +267,7 @@ export type UploadOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   postId?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  profileImageFor?: Prisma.UserOrderByWithRelationInput
   post?: Prisma.PostOrderByWithRelationInput
 }
 
@@ -282,6 +284,7 @@ export type UploadWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Upload"> | Date | string
   userId?: Prisma.IntFilter<"Upload"> | number
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  profileImageFor?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   post?: Prisma.XOR<Prisma.PostNullableScalarRelationFilter, Prisma.PostWhereInput> | null
 }, "id" | "storageKey" | "postId">
 
@@ -322,6 +325,7 @@ export type UploadCreateInput = {
   sizeBytes: number
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutUploadsInput
+  profileImageFor?: Prisma.UserCreateNestedOneWithoutProfileImageInput
   post?: Prisma.PostCreateNestedOneWithoutUploadInput
 }
 
@@ -334,6 +338,7 @@ export type UploadUncheckedCreateInput = {
   createdAt?: Date | string
   userId: number
   postId?: number | null
+  profileImageFor?: Prisma.UserUncheckedCreateNestedOneWithoutProfileImageInput
 }
 
 export type UploadUpdateInput = {
@@ -343,6 +348,7 @@ export type UploadUpdateInput = {
   sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutUploadsNestedInput
+  profileImageFor?: Prisma.UserUpdateOneWithoutProfileImageNestedInput
   post?: Prisma.PostUpdateOneWithoutUploadNestedInput
 }
 
@@ -355,6 +361,7 @@ export type UploadUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   postId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  profileImageFor?: Prisma.UserUncheckedUpdateOneWithoutProfileImageNestedInput
 }
 
 export type UploadCreateManyInput = {
@@ -393,13 +400,13 @@ export type UploadListRelationFilter = {
   none?: Prisma.UploadWhereInput
 }
 
-export type UploadOrderByRelationAggregateInput = {
-  _count?: Prisma.SortOrder
-}
-
 export type UploadNullableScalarRelationFilter = {
   is?: Prisma.UploadWhereInput | null
   isNot?: Prisma.UploadWhereInput | null
+}
+
+export type UploadOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type UploadCountOrderByAggregateInput = {
@@ -456,6 +463,12 @@ export type UploadCreateNestedManyWithoutUserInput = {
   connect?: Prisma.UploadWhereUniqueInput | Prisma.UploadWhereUniqueInput[]
 }
 
+export type UploadCreateNestedOneWithoutProfileImageForInput = {
+  create?: Prisma.XOR<Prisma.UploadCreateWithoutProfileImageForInput, Prisma.UploadUncheckedCreateWithoutProfileImageForInput>
+  connectOrCreate?: Prisma.UploadCreateOrConnectWithoutProfileImageForInput
+  connect?: Prisma.UploadWhereUniqueInput
+}
+
 export type UploadUncheckedCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.UploadCreateWithoutUserInput, Prisma.UploadUncheckedCreateWithoutUserInput> | Prisma.UploadCreateWithoutUserInput[] | Prisma.UploadUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.UploadCreateOrConnectWithoutUserInput | Prisma.UploadCreateOrConnectWithoutUserInput[]
@@ -475,6 +488,16 @@ export type UploadUpdateManyWithoutUserNestedInput = {
   update?: Prisma.UploadUpdateWithWhereUniqueWithoutUserInput | Prisma.UploadUpdateWithWhereUniqueWithoutUserInput[]
   updateMany?: Prisma.UploadUpdateManyWithWhereWithoutUserInput | Prisma.UploadUpdateManyWithWhereWithoutUserInput[]
   deleteMany?: Prisma.UploadScalarWhereInput | Prisma.UploadScalarWhereInput[]
+}
+
+export type UploadUpdateOneWithoutProfileImageForNestedInput = {
+  create?: Prisma.XOR<Prisma.UploadCreateWithoutProfileImageForInput, Prisma.UploadUncheckedCreateWithoutProfileImageForInput>
+  connectOrCreate?: Prisma.UploadCreateOrConnectWithoutProfileImageForInput
+  upsert?: Prisma.UploadUpsertWithoutProfileImageForInput
+  disconnect?: Prisma.UploadWhereInput | boolean
+  delete?: Prisma.UploadWhereInput | boolean
+  connect?: Prisma.UploadWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UploadUpdateToOneWithWhereWithoutProfileImageForInput, Prisma.UploadUpdateWithoutProfileImageForInput>, Prisma.UploadUncheckedUpdateWithoutProfileImageForInput>
 }
 
 export type UploadUncheckedUpdateManyWithoutUserNestedInput = {
@@ -523,20 +546,13 @@ export type UploadUncheckedUpdateOneWithoutPostNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UploadUpdateToOneWithWhereWithoutPostInput, Prisma.UploadUpdateWithoutPostInput>, Prisma.UploadUncheckedUpdateWithoutPostInput>
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type UploadCreateWithoutUserInput = {
   originalName: string
   storageKey: string
   mimeType: string
   sizeBytes: number
   createdAt?: Date | string
+  profileImageFor?: Prisma.UserCreateNestedOneWithoutProfileImageInput
   post?: Prisma.PostCreateNestedOneWithoutUploadInput
 }
 
@@ -548,6 +564,7 @@ export type UploadUncheckedCreateWithoutUserInput = {
   sizeBytes: number
   createdAt?: Date | string
   postId?: number | null
+  profileImageFor?: Prisma.UserUncheckedCreateNestedOneWithoutProfileImageInput
 }
 
 export type UploadCreateOrConnectWithoutUserInput = {
@@ -558,6 +575,32 @@ export type UploadCreateOrConnectWithoutUserInput = {
 export type UploadCreateManyUserInputEnvelope = {
   data: Prisma.UploadCreateManyUserInput | Prisma.UploadCreateManyUserInput[]
   skipDuplicates?: boolean
+}
+
+export type UploadCreateWithoutProfileImageForInput = {
+  originalName: string
+  storageKey: string
+  mimeType: string
+  sizeBytes: number
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutUploadsInput
+  post?: Prisma.PostCreateNestedOneWithoutUploadInput
+}
+
+export type UploadUncheckedCreateWithoutProfileImageForInput = {
+  id?: number
+  originalName: string
+  storageKey: string
+  mimeType: string
+  sizeBytes: number
+  createdAt?: Date | string
+  userId: number
+  postId?: number | null
+}
+
+export type UploadCreateOrConnectWithoutProfileImageForInput = {
+  where: Prisma.UploadWhereUniqueInput
+  create: Prisma.XOR<Prisma.UploadCreateWithoutProfileImageForInput, Prisma.UploadUncheckedCreateWithoutProfileImageForInput>
 }
 
 export type UploadUpsertWithWhereUniqueWithoutUserInput = {
@@ -590,6 +633,38 @@ export type UploadScalarWhereInput = {
   postId?: Prisma.IntNullableFilter<"Upload"> | number | null
 }
 
+export type UploadUpsertWithoutProfileImageForInput = {
+  update: Prisma.XOR<Prisma.UploadUpdateWithoutProfileImageForInput, Prisma.UploadUncheckedUpdateWithoutProfileImageForInput>
+  create: Prisma.XOR<Prisma.UploadCreateWithoutProfileImageForInput, Prisma.UploadUncheckedCreateWithoutProfileImageForInput>
+  where?: Prisma.UploadWhereInput
+}
+
+export type UploadUpdateToOneWithWhereWithoutProfileImageForInput = {
+  where?: Prisma.UploadWhereInput
+  data: Prisma.XOR<Prisma.UploadUpdateWithoutProfileImageForInput, Prisma.UploadUncheckedUpdateWithoutProfileImageForInput>
+}
+
+export type UploadUpdateWithoutProfileImageForInput = {
+  originalName?: Prisma.StringFieldUpdateOperationsInput | string
+  storageKey?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutUploadsNestedInput
+  post?: Prisma.PostUpdateOneWithoutUploadNestedInput
+}
+
+export type UploadUncheckedUpdateWithoutProfileImageForInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  originalName?: Prisma.StringFieldUpdateOperationsInput | string
+  storageKey?: Prisma.StringFieldUpdateOperationsInput | string
+  mimeType?: Prisma.StringFieldUpdateOperationsInput | string
+  sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userId?: Prisma.IntFieldUpdateOperationsInput | number
+  postId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+}
+
 export type UploadCreateWithoutPostInput = {
   originalName: string
   storageKey: string
@@ -597,6 +672,7 @@ export type UploadCreateWithoutPostInput = {
   sizeBytes: number
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutUploadsInput
+  profileImageFor?: Prisma.UserCreateNestedOneWithoutProfileImageInput
 }
 
 export type UploadUncheckedCreateWithoutPostInput = {
@@ -607,6 +683,7 @@ export type UploadUncheckedCreateWithoutPostInput = {
   sizeBytes: number
   createdAt?: Date | string
   userId: number
+  profileImageFor?: Prisma.UserUncheckedCreateNestedOneWithoutProfileImageInput
 }
 
 export type UploadCreateOrConnectWithoutPostInput = {
@@ -632,6 +709,7 @@ export type UploadUpdateWithoutPostInput = {
   sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutUploadsNestedInput
+  profileImageFor?: Prisma.UserUpdateOneWithoutProfileImageNestedInput
 }
 
 export type UploadUncheckedUpdateWithoutPostInput = {
@@ -642,6 +720,7 @@ export type UploadUncheckedUpdateWithoutPostInput = {
   sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userId?: Prisma.IntFieldUpdateOperationsInput | number
+  profileImageFor?: Prisma.UserUncheckedUpdateOneWithoutProfileImageNestedInput
 }
 
 export type UploadCreateManyUserInput = {
@@ -660,6 +739,7 @@ export type UploadUpdateWithoutUserInput = {
   mimeType?: Prisma.StringFieldUpdateOperationsInput | string
   sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageFor?: Prisma.UserUpdateOneWithoutProfileImageNestedInput
   post?: Prisma.PostUpdateOneWithoutUploadNestedInput
 }
 
@@ -671,6 +751,7 @@ export type UploadUncheckedUpdateWithoutUserInput = {
   sizeBytes?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   postId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  profileImageFor?: Prisma.UserUncheckedUpdateOneWithoutProfileImageNestedInput
 }
 
 export type UploadUncheckedUpdateManyWithoutUserInput = {
@@ -695,6 +776,7 @@ export type UploadSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   userId?: boolean
   postId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  profileImageFor?: boolean | Prisma.Upload$profileImageForArgs<ExtArgs>
   post?: boolean | Prisma.Upload$postArgs<ExtArgs>
 }, ExtArgs["result"]["upload"]>
 
@@ -738,6 +820,7 @@ export type UploadSelectScalar = {
 export type UploadOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "originalName" | "storageKey" | "mimeType" | "sizeBytes" | "createdAt" | "userId" | "postId", ExtArgs["result"]["upload"]>
 export type UploadInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  profileImageFor?: boolean | Prisma.Upload$profileImageForArgs<ExtArgs>
   post?: boolean | Prisma.Upload$postArgs<ExtArgs>
 }
 export type UploadIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -753,6 +836,7 @@ export type $UploadPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
   name: "Upload"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    profileImageFor: Prisma.$UserPayload<ExtArgs> | null
     post: Prisma.$PostPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1159,6 +1243,7 @@ readonly fields: UploadFieldRefs;
 export interface Prisma__UploadClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  profileImageFor<T extends Prisma.Upload$profileImageForArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Upload$profileImageForArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   post<T extends Prisma.Upload$postArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Upload$postArgs<ExtArgs>>): Prisma.Prisma__PostClient<runtime.Types.Result.GetResult<Prisma.$PostPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1595,6 +1680,25 @@ export type UploadDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Limit how many Uploads to delete.
    */
   limit?: number
+}
+
+/**
+ * Upload.profileImageFor
+ */
+export type Upload$profileImageForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

@@ -15,6 +15,7 @@ datasource db {
 model User {
   id           Int      @id @default(autoincrement())
   username     String   @unique
+  fullname     String
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
@@ -30,7 +31,10 @@ model User {
   sentMessages     Message[] @relation("SentMessages")
   receivedMessages Message[] @relation("ReceivedMessages")
 
-  uploads Upload[]
+  uploads          Upload[] @relation("UserUploads")
+
+  profileImageId   Int?     @unique
+  profileImage     Upload?  @relation("ProfileImage", fields: [profileImageId], references: [id], onDelete: SetNull)
 
   apiKeys ApiKey[]
 }
@@ -100,7 +104,8 @@ model Upload {
   createdAt    DateTime @default(now())
 
   userId       Int
-  user         User     @relation(fields: [userId], references: [id])
+  user         User     @relation("UserUploads", fields: [userId], references: [id])
+  profileImageFor  User? @relation("ProfileImage")
 
   postId       Int?     @unique
   post         Post?    @relation(fields: [postId], references: [id])
