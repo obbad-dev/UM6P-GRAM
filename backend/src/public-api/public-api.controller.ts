@@ -36,6 +36,7 @@ import {
   type PublicUserProfile,
   type UsersSearchResult,
 } from '../users/users.service.js';
+import { PublicProfilesPageDto } from './dto/public-profiles-page.dto.js';
 import { PublicUserProfileDto } from './dto/public-user-profile.dto.js';
 
 const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
@@ -76,6 +77,7 @@ export class PublicApiController {
 
   @Get('users')
   @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({description: 'A page of user profiles', type: PublicProfilesPageDto })
   @ApiQuery({
     name: 'q',
     required: true,
@@ -109,6 +111,7 @@ export class PublicApiController {
 
   @Get('friends')
   @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({description: 'A page of friends', type: PublicProfilesPageDto })
   @ApiQuery({
     name: 'afterId',
     required: false,
