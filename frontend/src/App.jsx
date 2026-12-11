@@ -1,11 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import AuthLayout from './components/AuthLayout'
 import Login from './pages/login'
 import Register from './pages/register'
-import Sidebar from './components/Sidebar'
 import PageHeader from './components/PageHeader'
 import Feed from './pages/feed'
-import ContentLayout from './components/ContentLayout'
+import CampusLayout from './components/CampusLayout'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
   return (
@@ -17,37 +17,14 @@ function App() {
           <Route path="/register" element={<Register />} />
         </Route>
 
-        <Route
-          element={
-            <div className="campus-layout">
-              <Sidebar hasUnreadMessages />
-
-              <main className="campus-page">
-                <Outlet />
-              </main>
-            </div>
-          }
-        >
-           <Route path="/feed" element={<Feed />} />
-            
-
-          <Route
-            path="/friends"
-            element={
-              <PageHeader
-                title="Your people"
-                subtitle="Good connections start right here."
-              />
-            }
-          />
-
-          <Route path="/messages" element={<PageHeader title="Messages" />} />
-          <Route path="/profile" element={<PageHeader title="My profile" />} />
-
-          <Route
-            path="/posts/new"
-            element={<PageHeader title="Create a post" showCreatePost={false} />}
-          />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<CampusLayout/>}>
+            <Route path="/feed" element={<Feed />} />
+              <Route path="/friends" element={<PageHeader title="Your people" subtitle="Good connections start right here."/>}/>
+              <Route path="/messages" element={<PageHeader title="Messages" />} />
+              <Route path="/profile" element={<PageHeader title="My profile" />} />
+              <Route path="/posts/new" element={<PageHeader title="Create a post" showCreatePost={false} />} />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>
