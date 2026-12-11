@@ -20,10 +20,10 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<CampusLayout/>}>
             <Route path="/feed" element={<Feed />} />
-              <Route path="/friends" element={<PageHeader title="Your people" subtitle="Good connections start right here."/>}/>
-              <Route path="/messages" element={<PageHeader title="Messages" />} />
-              <Route path="/profile" element={<PageHeader title="My profile" />} />
-              <Route path="/posts/new" element={<PageHeader title="Create a post" showCreatePost={false} />} />
+            <Route path="/friends" element={<PageHeader title="Your people" subtitle="Good connections start right here."/>}/>
+            <Route path="/messages" element={<PageHeader title="Messages" />} />
+            <Route path="/profile" element={<PageHeader title="My profile" />} />
+            <Route path="/posts/new" element={<PageHeader title="Create a post" showCreatePost={false} />} />
           </Route>
         </Route>
       </Routes>
