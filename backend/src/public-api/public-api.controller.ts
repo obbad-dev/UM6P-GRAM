@@ -8,7 +8,14 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiQuery, ApiSecurity } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiQuery,
+  ApiSecurity,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 
 import {
   ApiKeyGuard,
@@ -46,6 +53,10 @@ const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
 @Controller('public')
 @UseGuards(ApiKeyGuard)
 @ApiSecurity('publicApiKey')
+@ApiBadRequestResponse({ description: 'Invalid ID or query parameters.' })
+@ApiUnauthorizedResponse({
+  description: 'Missing, invalid, expired, or revoked API key.',
+})
 export class PublicApiController {
   constructor(
     private readonly postsService: PostsService,
@@ -72,6 +83,7 @@ export class PublicApiController {
   @Get('posts/:id')
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PublicPostDto })
+  @ApiNotFoundResponse({ description: 'Post not found.' })
   getPost(
     @Req() request: ApiKeyRequest,
     @Param('id', ParseIntPipe) id: number,
@@ -109,6 +121,7 @@ export class PublicApiController {
   @Get('users/:id')
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ description: 'The user profile', type: PublicUserProfileDto })
+  @ApiNotFoundResponse({ description: 'User not found.' })
   getProfile(@Param('id', ParseIntPipe) id: number): Promise<PublicUserProfile> {
     return this.usersService.getProfile(id);
   }
