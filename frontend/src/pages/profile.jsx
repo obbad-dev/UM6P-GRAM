@@ -1,5 +1,6 @@
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
+import { Pencil } from 'lucide-react';
 import './profile.css'
 
 export default function Profile() {
@@ -18,7 +19,10 @@ export default function Profile() {
             <div className="profile-details">
               <div className="profile-actions">
                 <span className="profile-avatar">YA</span>
-                <button type="button">Edit profile</button>
+                <button type="button" className='profile-edit'>
+                  <Pencil size={15} aria-hidden="true" />
+                  Edit profile
+                </button>
               </div>
 
               <h2>Yassine Amrani</h2>

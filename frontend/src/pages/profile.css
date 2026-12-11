@@ -38,3 +38,23 @@
   font-size: 24px;
   font-weight: bold;
 }
+
+.profile-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background-color: white;
+  border: 1px solid #dedfdd;
+  border-radius: 8px;
+  color: #343a36;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.profile-edit:hover {
+  background-color: #f5f6f5;
+}
