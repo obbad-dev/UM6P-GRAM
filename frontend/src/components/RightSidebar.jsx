@@ -41,8 +41,7 @@ function RightSidebar() {
     
     {/* campus footer*/}
     <footer className="right-sidebar-footer">
-      <span className="right-sidebar-star">✳</span>
-
+      
       <h3>Better, together.</h3>
 
       <p>A place for your ideas, your everyday, and the people who make it all worthwhile.</p>

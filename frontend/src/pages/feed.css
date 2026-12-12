@@ -142,3 +142,26 @@
     padding: 24px 12px;
   }
 }
+
+.feed-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed-card-body .feed-caption {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #dedfdd;
+  border-radius: 8px;
+  background: #f8f9f8;
+  color: #252927;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.feed-card-body .feed-like {
+  align-self: flex-start;
+}
