@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { School } from '../../generated/prisma/enums.js';
 
 export class PublicPostDto {
   @ApiProperty({ type: 'integer' })
@@ -19,11 +20,12 @@ export class PublicPostDto {
       id: { type: 'integer' },
       username: { type: 'string' },
       fullName: { type: 'string' },
+      school: { type: 'string', enum: Object.values(School) },
     },
-    required: ['id', 'username', 'fullName'],
+    required: ['id', 'username', 'fullName', 'school'],
     selfRequired: true,
   })
-  author!: { id: number; username: string; fullName: string };
+  author!: { id: number; username: string; fullName: string; school: School };
 
   @ApiProperty({
     type: 'object',

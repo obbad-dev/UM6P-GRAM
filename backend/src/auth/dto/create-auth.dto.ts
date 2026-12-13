@@ -1,6 +1,6 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength, Matches, MaxLength, IsByteLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MinLength, Matches, MaxLength, IsByteLength, IsEnum } from 'class-validator';
 import { Transform } from 'class-transformer';
-
+import { School } from '../../generated/prisma/enums.js';
 
 export class CreateAuthDto {
     @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
@@ -9,6 +9,9 @@ export class CreateAuthDto {
     @MinLength(1, { message: 'Fullname must be at least 1 character long' })
     @MaxLength(100, { message: 'Fullname must be at most 100 characters long' })
     fullName: string;
+
+    @IsEnum(School, { message: 'School must be a valid enum value' })
+    school: School;
 
     @Transform (({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
     @IsNotEmpty({ message: 'Username is required' })

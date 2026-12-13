@@ -39,14 +39,14 @@ import {
 
 import { SearchUsersQueryDto } from '../users/dto/search-users-query.dto.js';
 import {
+    UserProfileDetails,
   UsersService,
-  type UserProfile,
   type UsersSearchResult,
 } from '../users/users.service.js';
 import { PublicPostDto } from './dto/public-post.dto.js';
 import { PublicPostsPageDto } from './dto/public-posts-page.dto.js';
 import { PublicProfilesPageDto } from './dto/public-profiles-page.dto.js';
-import { PublicUserProfileDto } from './dto/public-user-profile.dto.js';
+import { PublicUserProfileDetailsDto } from './dto/public-user-profile.dto.js';
 
 const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
 
@@ -120,9 +120,9 @@ export class PublicApiController {
 
   @Get('users/:id')
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({ description: 'The user profile', type: PublicUserProfileDto })
+  @ApiOkResponse({ description: 'The user profile', type: PublicUserProfileDetailsDto })
   @ApiNotFoundResponse({ description: 'User not found.' })
-  getProfile(@Param('id', ParseIntPipe) id: number): Promise<UserProfile> {
+  getProfile(@Param('id', ParseIntPipe) id: number): Promise<UserProfileDetails> {
     return this.usersService.getProfile(id);
   }
 

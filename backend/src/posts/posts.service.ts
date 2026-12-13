@@ -13,6 +13,7 @@ import type { CreatePostDto } from './dto/create-post.dto.js';
 import type { UpdatePostDto } from './dto/update-post.dto.js';
 import type { PostUploadedFile } from './pipes/post-file-validation.pipe.js';
 import { PostFileStorageService } from './storage/post-file-storage.service.js';
+import { School } from '../generated/prisma/enums.js';
 
 const POSTS_PAGE_SIZE = 20;
 
@@ -26,6 +27,7 @@ const SAFE_POST_SELECT = {
       id: true,
       username: true,
       fullname: true,
+      school: true,
     },
   },
   upload: {
@@ -46,6 +48,7 @@ interface PostRow {
     id: number;
     username: string;
     fullname: string;
+    school: School;
   };
   upload: SafePost['upload'];
 }
@@ -59,6 +62,7 @@ export interface SafePost {
     id: number;
     username: string;
     fullName: string;
+    school: School;
   };
   upload: {
     id: number;
@@ -137,6 +141,7 @@ export class PostsService {
         id: post.author.id,
         username: post.author.username,
         fullName: post.author.fullname,
+        school: post.author.school,
       },
       upload: post.upload ? {
         id: post.upload.id,

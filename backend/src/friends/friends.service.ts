@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hasPrismaErrorCode } from '../prisma/prisma-error.js';
 import { isValidIntId } from '../common/int-id.js';
+import { School } from '../generated/prisma/enums.js';
 
 const FRIENDS_PAGE_SIZE = 20;
 
@@ -14,6 +15,7 @@ export interface FriendProfile {
   id: number;
   username: string;
   fullName: string;
+  school: School;
   createdAt: Date;
 }
 
@@ -21,6 +23,13 @@ export interface FriendsListResult {
   items: FriendProfile[];
   nextCursor: number | null;
 }
+const SAFE_FRIEND_SELECT = {
+  id: true,
+  username: true,
+  fullname: true,
+  school: true,
+  createdAt: true,
+} as const;
 
 @Injectable()
 export class FriendsService {
@@ -102,12 +111,7 @@ export class FriendsService {
       select: {
         id: true,
         friend: {
-          select: {
-            id: true,
-            username: true,
-            fullname: true,
-            createdAt: true,
-          },
+          select: SAFE_FRIEND_SELECT,
         },
       },
     });
@@ -119,6 +123,7 @@ export class FriendsService {
         id: row.friend.id,
         username: row.friend.username,
         fullName: row.friend.fullname,
+        school: row.friend.school,
         createdAt: row.friend.createdAt,
        };
     });

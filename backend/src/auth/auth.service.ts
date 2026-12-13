@@ -14,6 +14,7 @@ const SAFE_USER_SELECT = {
   id: true,
   fullname: true,
   username: true,
+  school: true,
   email: true,
   createdAt: true,
 } as const;
@@ -38,6 +39,7 @@ export class AuthService implements OnModuleInit {
       const user = await this.prisma.user.create({
         data: {
           fullname: createAuthDto.fullName,
+          school: createAuthDto.school,
           username: createAuthDto.username,
           email: createAuthDto.email,
           passwordHash,
@@ -48,6 +50,7 @@ export class AuthService implements OnModuleInit {
       return {
         id: user.id,
         fullName: user.fullname,
+        school: user.school,
         username: user.username,
         email: user.email,
         createdAt: user.createdAt,
@@ -70,6 +73,7 @@ export class AuthService implements OnModuleInit {
       where: { username },
       select: {
         ...SAFE_USER_SELECT,
+        bio: true,
         passwordHash: true,
       },
     });
@@ -86,6 +90,8 @@ export class AuthService implements OnModuleInit {
       username: user.username,
       email: user.email,
       fullName: user.fullname,
+      school: user.school,
+      bio: user.bio,
       createdAt: user.createdAt,
     };
   }
@@ -101,7 +107,10 @@ export class AuthService implements OnModuleInit {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: SAFE_USER_SELECT,
+      select: {
+        ...SAFE_USER_SELECT,
+        bio: true,
+      },
     });
 
     if (!user) {
@@ -112,7 +121,9 @@ export class AuthService implements OnModuleInit {
       id: user.id,
       username: user.username,
       fullName: user.fullname,
+      school: user.school,
       email: user.email,
+      bio: user.bio,
       createdAt: user.createdAt,
     };
   }

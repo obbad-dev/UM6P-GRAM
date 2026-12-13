@@ -5,7 +5,7 @@ import {
   ConflictException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma, School } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hasPrismaErrorCode } from '../prisma/prisma-error.js';
 import { isValidIntId } from '../common/int-id.js';
@@ -18,13 +18,19 @@ const SAFE_USER_SELECT = {
   username: true,
   createdAt: true,
   fullname: true,
+  school: true,
 } as const;
 
 export interface UserProfile {
   id: number;
   username: string;
   fullName: string;
+  school: School;
   createdAt: Date;
+}
+
+export interface UserProfileDetails extends UserProfile {
+  bio: string | null;
 }
 
 export interface UsersSearchResult {
@@ -47,20 +53,25 @@ function escapeLikePattern(value: string): string {
 interface Data{
   username?: string;
   fullname?: string;
+  bio?: string | null;
+  school?: School;
 }
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) { }
 
-  async getProfile(userId: number): Promise<UserProfile> {
+  async getProfile(userId: number): Promise<UserProfileDetails> {
     if (!isValidIntId(userId)) {
       throw new BadRequestException('Invalid user ID');
     }
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: SAFE_USER_SELECT,
+      select: {
+        ...SAFE_USER_SELECT,
+        bio: true,
+      },
     });
 
     if (!user) {
@@ -71,7 +82,9 @@ export class UsersService {
       id: user.id,
       username: user.username,
       fullName: user.fullname,
+      school: user.school,
       createdAt: user.createdAt,
+      bio: user.bio,
     };
   }
 
@@ -81,8 +94,8 @@ export class UsersService {
   ): Promise<UserProfile> {
     const validCallerId = this.requireCallerId(userId);
 
-    if (dto.username === undefined && dto.fullName === undefined) {
-      throw new BadRequestException('At least one field (username or fullName) must be provided for update');
+    if (dto.username === undefined && dto.fullName === undefined && dto.school === undefined && dto.bio === undefined) {
+      throw new BadRequestException('At least one field (username or fullName or school or bio) must be provided for update');
     }
     const data: Data = {};
 
@@ -91,6 +104,12 @@ export class UsersService {
     }
     if (dto.fullName !== undefined) {
       data.fullname = dto.fullName;
+    }
+    if (dto.school !== undefined) {
+      data.school = dto.school;
+    }
+    if (dto.bio !== undefined) {
+      data.bio = dto.bio;
     }
 
     try {
@@ -104,6 +123,7 @@ export class UsersService {
         id: userUpdated.id,
         username: userUpdated.username,
         fullName: userUpdated.fullname,
+        school: userUpdated.school,
         createdAt: userUpdated.createdAt,
       };
     } catch (error) {
@@ -157,6 +177,7 @@ export class UsersService {
       id: user.id,
       username: user.username,
       fullName: user.fullname,
+      school: user.school,
       createdAt: user.createdAt,
     }));
 
