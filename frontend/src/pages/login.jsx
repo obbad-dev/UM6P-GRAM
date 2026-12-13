@@ -6,7 +6,7 @@ import { AuthContext } from '../context/AuthContext'
 import './auth.css'
 
 function Login() {
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -15,7 +15,7 @@ function Login() {
   async function handleLogin(event) {
     event.preventDefault()
     if (isSubmitting) return
-
+Username
     setIsSubmitting(true)
     setMessage('')
 
@@ -65,12 +65,12 @@ function Login() {
       <form className="login-form" onSubmit={handleLogin}>
 
         <Input
-          id="email"
-          label="Email"
-          type="email"
-          placeholder="Enter your email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          id="username"
+          label="Username"
+          type="text"
+          placeholder="Enter your username"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
           autoComplete="email"
           required
         />

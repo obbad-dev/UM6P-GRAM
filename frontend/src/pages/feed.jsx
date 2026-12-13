@@ -1,12 +1,9 @@
-import { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
-import FeedControls from '../components/FeedControls'
 import PostCard from '../components/PostCard'
 import './feed.css'
 
 export default function Feed({ posts, setPosts }) {
-  const [sort, setSort] = useState('latest')
 
   function handleLike(id) {
     setPosts((currentPosts) =>
@@ -22,9 +19,7 @@ export default function Feed({ posts, setPosts }) {
     )
   }
 
-  const sortedPosts = [...posts].sort((a, b) =>
-    sort === 'latest' ? a.hoursAgo - b.hoursAgo : b.hoursAgo - a.hoursAgo
-  )
+ const sortedPosts = [...posts].sort((a, b) => a.hoursAgo - b.hoursAgo)
 
   return (
     <>
@@ -35,8 +30,9 @@ export default function Feed({ posts, setPosts }) {
 
       <ContentLayout className="feed-container">
         <section className="feed-column" aria-label="Campus posts">
-          <FeedControls sort={sort} onSortChange={setSort} />
-
+          <div className="feed-heading">
+            <h2>Around UM6P</h2>
+          </div>
           {sortedPosts.map((post) => (
             <PostCard key={post.id} post={post} onLike={handleLike} />
           ))}
