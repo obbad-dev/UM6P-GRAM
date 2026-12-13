@@ -41,6 +41,8 @@ export type UserMinAggregateOutputType = {
   username: string | null
   fullname: string | null
   email: string | null
+  bio: string | null
+  school: string | null
   passwordHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -52,6 +54,8 @@ export type UserMaxAggregateOutputType = {
   username: string | null
   fullname: string | null
   email: string | null
+  bio: string | null
+  school: string | null
   passwordHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -63,6 +67,8 @@ export type UserCountAggregateOutputType = {
   username: number
   fullname: number
   email: number
+  bio: number
+  school: number
   passwordHash: number
   createdAt: number
   updatedAt: number
@@ -86,6 +92,8 @@ export type UserMinAggregateInputType = {
   username?: true
   fullname?: true
   email?: true
+  bio?: true
+  school?: true
   passwordHash?: true
   createdAt?: true
   updatedAt?: true
@@ -97,6 +105,8 @@ export type UserMaxAggregateInputType = {
   username?: true
   fullname?: true
   email?: true
+  bio?: true
+  school?: true
   passwordHash?: true
   createdAt?: true
   updatedAt?: true
@@ -108,6 +118,8 @@ export type UserCountAggregateInputType = {
   username?: true
   fullname?: true
   email?: true
+  bio?: true
+  school?: true
   passwordHash?: true
   createdAt?: true
   updatedAt?: true
@@ -206,6 +218,8 @@ export type UserGroupByOutputType = {
   username: string
   fullname: string
   email: string
+  bio: string | null
+  school: string
   passwordHash: string
   createdAt: Date
   updatedAt: Date
@@ -240,6 +254,8 @@ export type UserWhereInput = {
   username?: Prisma.StringFilter<"User"> | string
   fullname?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
+  bio?: Prisma.StringNullableFilter<"User"> | string | null
+  school?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -260,6 +276,8 @@ export type UserOrderByWithRelationInput = {
   username?: Prisma.SortOrder
   fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -284,6 +302,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   fullname?: Prisma.StringFilter<"User"> | string
+  bio?: Prisma.StringNullableFilter<"User"> | string | null
+  school?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -303,6 +323,8 @@ export type UserOrderByWithAggregationInput = {
   username?: Prisma.SortOrder
   fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -322,6 +344,8 @@ export type UserScalarWhereWithAggregatesInput = {
   username?: Prisma.StringWithAggregatesFilter<"User"> | string
   fullname?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
+  bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  school?: Prisma.StringWithAggregatesFilter<"User"> | string
   passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -332,6 +356,8 @@ export type UserCreateInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -351,6 +377,8 @@ export type UserUncheckedCreateInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -369,6 +397,8 @@ export type UserUpdateInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -388,6 +418,8 @@ export type UserUncheckedUpdateInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -407,6 +439,8 @@ export type UserCreateManyInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -417,6 +451,8 @@ export type UserUpdateManyMutationInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -427,6 +463,8 @@ export type UserUncheckedUpdateManyInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -438,6 +476,8 @@ export type UserCountOrderByAggregateInput = {
   username?: Prisma.SortOrder
   fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -454,6 +494,8 @@ export type UserMaxOrderByAggregateInput = {
   username?: Prisma.SortOrder
   fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -465,6 +507,8 @@ export type UserMinOrderByAggregateInput = {
   username?: Prisma.SortOrder
   fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -488,6 +532,10 @@ export type UserNullableScalarRelationFilter = {
 
 export type StringFieldUpdateOperationsInput = {
   set?: string
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -658,6 +706,8 @@ export type UserCreateWithoutPostsInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -676,6 +726,8 @@ export type UserUncheckedCreateWithoutPostsInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -709,6 +761,8 @@ export type UserUpdateWithoutPostsInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -727,6 +781,8 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -744,6 +800,8 @@ export type UserCreateWithoutLikesInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -762,6 +820,8 @@ export type UserUncheckedCreateWithoutLikesInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -795,6 +855,8 @@ export type UserUpdateWithoutLikesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -813,6 +875,8 @@ export type UserUncheckedUpdateWithoutLikesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -830,6 +894,8 @@ export type UserCreateWithoutFriendsInitiatedInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -848,6 +914,8 @@ export type UserUncheckedCreateWithoutFriendsInitiatedInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -870,6 +938,8 @@ export type UserCreateWithoutFriendsReceivedInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -888,6 +958,8 @@ export type UserUncheckedCreateWithoutFriendsReceivedInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -921,6 +993,8 @@ export type UserUpdateWithoutFriendsInitiatedInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -939,6 +1013,8 @@ export type UserUncheckedUpdateWithoutFriendsInitiatedInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -967,6 +1043,8 @@ export type UserUpdateWithoutFriendsReceivedInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -985,6 +1063,8 @@ export type UserUncheckedUpdateWithoutFriendsReceivedInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1002,6 +1082,8 @@ export type UserCreateWithoutSentMessagesInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1020,6 +1102,8 @@ export type UserUncheckedCreateWithoutSentMessagesInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1042,6 +1126,8 @@ export type UserCreateWithoutReceivedMessagesInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1060,6 +1146,8 @@ export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1093,6 +1181,8 @@ export type UserUpdateWithoutSentMessagesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1111,6 +1201,8 @@ export type UserUncheckedUpdateWithoutSentMessagesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1139,6 +1231,8 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1157,6 +1251,8 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1174,6 +1270,8 @@ export type UserCreateWithoutUploadsInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1192,6 +1290,8 @@ export type UserUncheckedCreateWithoutUploadsInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1214,6 +1314,8 @@ export type UserCreateWithoutProfileImageInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1232,6 +1334,8 @@ export type UserUncheckedCreateWithoutProfileImageInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1265,6 +1369,8 @@ export type UserUpdateWithoutUploadsInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1283,6 +1389,8 @@ export type UserUncheckedUpdateWithoutUploadsInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1311,6 +1419,8 @@ export type UserUpdateWithoutProfileImageInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1329,6 +1439,8 @@ export type UserUncheckedUpdateWithoutProfileImageInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1346,6 +1458,8 @@ export type UserCreateWithoutApiKeysInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1364,6 +1478,8 @@ export type UserUncheckedCreateWithoutApiKeysInput = {
   username: string
   fullname: string
   email: string
+  bio?: string | null
+  school: string
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1397,6 +1513,8 @@ export type UserUpdateWithoutApiKeysInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1415,6 +1533,8 @@ export type UserUncheckedUpdateWithoutApiKeysInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1527,6 +1647,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   username?: boolean
   fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1548,6 +1670,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   username?: boolean
   fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1560,6 +1684,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   username?: boolean
   fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1572,13 +1698,15 @@ export type UserSelectScalar = {
   username?: boolean
   fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   profileImageId?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "fullname" | "email" | "passwordHash" | "createdAt" | "updatedAt" | "profileImageId", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "fullname" | "email" | "bio" | "school" | "passwordHash" | "createdAt" | "updatedAt" | "profileImageId", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   posts?: boolean | Prisma.User$postsArgs<ExtArgs>
   likes?: boolean | Prisma.User$likesArgs<ExtArgs>
@@ -1616,6 +1744,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     username: string
     fullname: string
     email: string
+    bio: string | null
+    school: string
     passwordHash: string
     createdAt: Date
     updatedAt: Date
@@ -2056,6 +2186,8 @@ export interface UserFieldRefs {
   readonly username: Prisma.FieldRef<"User", 'String'>
   readonly fullname: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
+  readonly bio: Prisma.FieldRef<"User", 'String'>
+  readonly school: Prisma.FieldRef<"User", 'String'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
