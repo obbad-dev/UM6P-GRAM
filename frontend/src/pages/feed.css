@@ -47,11 +47,6 @@
   font-size: 13px;
 }
 
-.feed-heading select {
-  border: 0;
-  background: transparent;
-}
-
 .feed-search {
   flex: 1;
   min-width: 0;
