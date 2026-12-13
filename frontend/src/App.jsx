@@ -14,6 +14,7 @@ import Feed from './pages/feed'
 import Profile from './pages/profile'
 import Friends from './pages/friends'
 import CreatePost from './pages/CreatePost'
+import Messages from './pages/messages'
 
 import campusPhoto from './assets/campus-photo.jpg'
 
@@ -86,7 +87,7 @@ function App() {
               element={<Feed posts={posts} setPosts={setPosts} />}
             />
             <Route path="/friends" element={<Friends />} />
-            <Route path="/messages" element={<PageHeader title="Messages" />} />
+            <Route path="/messages" element={<Messages />} />
             <Route path="/profile" element={<Profile />}>
               <Route path="edit" element={<EditProfileModal />}/>
             </Route>
