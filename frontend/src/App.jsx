@@ -9,6 +9,7 @@ import Friends from './pages/friends'
 import CampusLayout from './components/CampusLayout'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
+import EditProfileModal from './components/EditProfileModal'
 
 function App() {
   return (
@@ -27,7 +28,9 @@ function App() {
             <Route path="/feed" element={<Feed />} />
             <Route path="/friends" element={<Friends />} />
             <Route path="/messages" element={<PageHeader title="Messages" />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile" element={<Profile />}>
+              <Route path="edit" element={<EditProfileModal />}/>
+            </Route>
             <Route path="/posts/new" element={<PageHeader title="Create a post" showCreatePost={false} />} />
           </Route>
         </Route>

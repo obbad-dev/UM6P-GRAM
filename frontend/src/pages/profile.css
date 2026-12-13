@@ -53,6 +53,7 @@
   font-size: 13px;
   cursor: pointer;
   transition: background-color 150ms ease;
+  text-decoration: none;
 }
 
 .profile-edit:hover {
@@ -111,4 +112,10 @@
   font-size: 18px;
   font-weight: 600;
   color: #252927;
+}
+
+.profile-moments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
