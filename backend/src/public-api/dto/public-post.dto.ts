@@ -18,11 +18,12 @@ export class PublicPostDto {
     properties: {
       id: { type: 'integer' },
       username: { type: 'string' },
+      fullName: { type: 'string' },
     },
-    required: ['id', 'username'],
+    required: ['id', 'username', 'fullName'],
     selfRequired: true,
   })
-  author!: { id: number; username: string };
+  author!: { id: number; username: string; fullName: string };
 
   @ApiProperty({
     type: 'object',

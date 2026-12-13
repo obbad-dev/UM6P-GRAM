@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 const SAFE_USER_SELECT = {
   id: true,
+  fullname: true,
   username: true,
   email: true,
   createdAt: true,
@@ -36,6 +37,7 @@ export class AuthService implements OnModuleInit {
     try {
       const user = await this.prisma.user.create({
         data: {
+          fullname: createAuthDto.fullName,
           username: createAuthDto.username,
           email: createAuthDto.email,
           passwordHash,
@@ -43,7 +45,13 @@ export class AuthService implements OnModuleInit {
         select: SAFE_USER_SELECT,
       });
 
-      return user;
+      return {
+        id: user.id,
+        fullName: user.fullname,
+        username: user.username,
+        email: user.email,
+        createdAt: user.createdAt,
+      };
     } catch (error) {
       if (
         (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
@@ -56,10 +64,10 @@ export class AuthService implements OnModuleInit {
   }
 
   async validateCredentials(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+    const { username, password } = loginDto;
 
     const user = await this.prisma.user.findUnique({
-      where: { email },
+      where: { username },
       select: {
         ...SAFE_USER_SELECT,
         passwordHash: true,
@@ -70,13 +78,14 @@ export class AuthService implements OnModuleInit {
     const isValid = await this.passwordHasher.verify(hashToVerify, password);
 
     if (!user || !isValid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid username or password');
     }
 
     return {
       id: user.id,
       username: user.username,
       email: user.email,
+      fullName: user.fullname,
       createdAt: user.createdAt,
     };
   }
@@ -99,6 +108,12 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Authentication required');
     }
 
-    return user;
+    return {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullname,
+      email: user.email,
+      createdAt: user.createdAt,
+    };
   }
 }

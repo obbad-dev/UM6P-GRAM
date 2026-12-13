@@ -25,6 +25,7 @@ const SAFE_POST_SELECT = {
     select: {
       id: true,
       username: true,
+      fullname: true,
     },
   },
   upload: {
@@ -36,6 +37,19 @@ const SAFE_POST_SELECT = {
   },
 } as const;
 
+interface PostRow {
+  id: number;
+  content: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  author: {
+    id: number;
+    username: string;
+    fullname: string;
+  };
+  upload: SafePost['upload'];
+}
+
 export interface SafePost {
   id: number;
   content: string | null;
@@ -44,6 +58,7 @@ export interface SafePost {
   author: {
     id: number;
     username: string;
+    fullName: string;
   };
   upload: {
     id: number;
@@ -83,7 +98,7 @@ export class PostsService {
     const storageKey = await this.fileStorage.save(file);
 
     try {
-      return await this.prisma.post.create({
+      return this.convertToSafePost(await this.prisma.post.create({
         data: {
           authorId: validCallerId,
           content: dto.content ?? null,
@@ -98,7 +113,8 @@ export class PostsService {
           },
         },
         select: SAFE_POST_SELECT,
-      });
+      }));
+
     } catch (error) {
       await this.cleanupStoredFile(storageKey, 'after database failure');
       if (
@@ -110,6 +126,24 @@ export class PostsService {
 
       throw error;
     }
+  }
+  private convertToSafePost(post: PostRow): SafePost {
+    return {
+      id: post.id,
+      content: post.content,
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+      author: {
+        id: post.author.id,
+        username: post.author.username,
+        fullName: post.author.fullname,
+      },
+      upload: post.upload ? {
+        id: post.upload.id,
+        mimeType: post.upload.mimeType,
+        sizeBytes: post.upload.sizeBytes,
+      } : null,
+    };
   }
 
   async getPost(
@@ -127,7 +161,7 @@ export class PostsService {
     if (!post) {
       throw new NotFoundException('Post not found');
     }
-    return post;
+    return this.convertToSafePost(post);
   }
 
   async listPosts(
@@ -160,8 +194,9 @@ export class PostsService {
     const hasMore = rows.length > POSTS_PAGE_SIZE;
     const items = rows.slice(0, POSTS_PAGE_SIZE);
     const nextCursor = hasMore ? items[items.length - 1].id : null;
+    const safeItems = items.map((item) => this.convertToSafePost(item));
 
-    return { items, nextCursor };
+    return { items: safeItems, nextCursor };
   }
 
   async updatePost(
@@ -186,11 +221,11 @@ export class PostsService {
     }
 
     try {
-      return await this.prisma.post.update({
+      return this.convertToSafePost(await this.prisma.post.update({
         where: { id: validPostId, authorId: validCallerId },
         data: { content: dto.content },
         select: SAFE_POST_SELECT,
-      });
+      }));
     } catch (error) {
       this.rethrowPostMutationError(error);
     }

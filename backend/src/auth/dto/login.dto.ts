@@ -1,13 +1,8 @@
-import { IsEmail, IsNotEmpty, IsString, MaxLength, IsByteLength } from 'class-validator';
-import { Transform } from 'class-transformer';
+import {IsNotEmpty, IsString, MaxLength, IsByteLength } from 'class-validator';
+import { PickType } from '@nestjs/swagger';
+import { CreateAuthDto } from './create-auth.dto.js';
 
-export class LoginDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @IsNotEmpty({ message: 'Email is required' })
-  @IsString({ message: 'Email must be a string' })
-  @IsEmail({}, { message: 'Email must be a valid email address' })
-  @MaxLength(255, { message: 'Email must be at most 255 characters long' })
-  email: string;
+export class LoginDto extends PickType(CreateAuthDto, ['username'] as const) {
 
   @IsNotEmpty({ message: 'Password is required' })
   @IsString({ message: 'Password must be a string' })

@@ -13,6 +13,7 @@ const FRIENDS_PAGE_SIZE = 20;
 export interface FriendProfile {
   id: number;
   username: string;
+  fullName: string;
   createdAt: Date;
 }
 
@@ -104,6 +105,7 @@ export class FriendsService {
           select: {
             id: true,
             username: true,
+            fullname: true,
             createdAt: true,
           },
         },
@@ -112,7 +114,14 @@ export class FriendsService {
 
     const hasMore = rows.length > FRIENDS_PAGE_SIZE;
     const pageRows = rows.slice(0, FRIENDS_PAGE_SIZE);
-    const items = pageRows.map((row) => row.friend);
+    const items = pageRows.map((row) => {
+      return {
+        id: row.friend.id,
+        username: row.friend.username,
+        fullName: row.friend.fullname,
+        createdAt: row.friend.createdAt,
+       };
+    });
 
     let nextCursor: number | null = null;
     if (hasMore) {

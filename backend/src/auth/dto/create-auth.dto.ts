@@ -3,6 +3,13 @@ import { Transform } from 'class-transformer';
 
 
 export class CreateAuthDto {
+    @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
+    @IsNotEmpty({ message: 'Fullname is required' })
+    @IsString({ message: 'Fullname must be a string' })
+    @MinLength(1, { message: 'Fullname must be at least 1 character long' })
+    @MaxLength(100, { message: 'Fullname must be at most 100 characters long' })
+    fullName: string;
+
     @Transform (({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
     @IsNotEmpty({ message: 'Username is required' })
     @IsString({ message: 'Username must be a string' })

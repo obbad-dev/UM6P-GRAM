@@ -17,16 +17,18 @@ const SAFE_USER_SELECT = {
   id: true,
   username: true,
   createdAt: true,
+  fullname: true,
 } as const;
 
-export interface PublicUserProfile {
+export interface UserProfile {
   id: number;
   username: string;
+  fullName: string;
   createdAt: Date;
 }
 
 export interface UsersSearchResult {
-  items: PublicUserProfile[];
+  items: UserProfile[];
   nextCursor: number | null;
 }
 
@@ -42,11 +44,16 @@ function escapeLikePattern(value: string): string {
     return result;
 }
 
+interface Data{
+  username?: string;
+  fullname?: string;
+}
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) { }
 
-  async getProfile(userId: number): Promise<PublicUserProfile> {
+  async getProfile(userId: number): Promise<UserProfile> {
     if (!isValidIntId(userId)) {
       throw new BadRequestException('Invalid user ID');
     }
@@ -60,21 +67,45 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    return user;
+    return {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullname,
+      createdAt: user.createdAt,
+    };
   }
 
   async updateProfile(
     userId: number | undefined,
     dto: UpdateProfileDto,
-  ): Promise<PublicUserProfile> {
+  ): Promise<UserProfile> {
     const validCallerId = this.requireCallerId(userId);
 
+    if (dto.username === undefined && dto.fullName === undefined) {
+      throw new BadRequestException('At least one field (username or fullName) must be provided for update');
+    }
+    const data: Data = {};
+
+    if (dto.username !== undefined) {
+      data.username = dto.username;
+    }
+    if (dto.fullName !== undefined) {
+      data.fullname = dto.fullName;
+    }
+
     try {
-      return await this.prisma.user.update({
+      const userUpdated = await this.prisma.user.update({
         where: { id: validCallerId },
-        data: { username: dto.username },
+        data,
         select: SAFE_USER_SELECT,
       });
+
+      return {
+        id: userUpdated.id,
+        username: userUpdated.username,
+        fullName: userUpdated.fullname,
+        createdAt: userUpdated.createdAt,
+      };
     } catch (error) {
       if (hasPrismaErrorCode(error, 'P2002')) {
         throw new ConflictException('Username is already in use');
@@ -119,8 +150,15 @@ export class UsersService {
     });
 
     const hasMore = rows.length > USERS_SEARCH_PAGE_SIZE;
-    const items = rows.slice(0, USERS_SEARCH_PAGE_SIZE);
-    const nextCursor = hasMore ? items[items.length - 1].id : null;
+    const resultItems = rows.slice(0, USERS_SEARCH_PAGE_SIZE);
+    const nextCursor = hasMore ? resultItems[resultItems.length - 1].id : null;
+
+    const items: UserProfile[] = resultItems.map((user) => ({
+      id: user.id,
+      username: user.username,
+      fullName: user.fullname,
+      createdAt: user.createdAt,
+    }));
 
     return { items, nextCursor };
   }

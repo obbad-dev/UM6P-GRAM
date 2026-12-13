@@ -40,7 +40,7 @@ import {
 import { SearchUsersQueryDto } from '../users/dto/search-users-query.dto.js';
 import {
   UsersService,
-  type PublicUserProfile,
+  type UserProfile,
   type UsersSearchResult,
 } from '../users/users.service.js';
 import { PublicPostDto } from './dto/public-post.dto.js';
@@ -122,7 +122,7 @@ export class PublicApiController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ description: 'The user profile', type: PublicUserProfileDto })
   @ApiNotFoundResponse({ description: 'User not found.' })
-  getProfile(@Param('id', ParseIntPipe) id: number): Promise<PublicUserProfile> {
+  getProfile(@Param('id', ParseIntPipe) id: number): Promise<UserProfile> {
     return this.usersService.getProfile(id);
   }
 
