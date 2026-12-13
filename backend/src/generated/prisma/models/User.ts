@@ -42,7 +42,7 @@ export type UserMinAggregateOutputType = {
   fullname: string | null
   email: string | null
   bio: string | null
-  school: string | null
+  school: $Enums.School | null
   passwordHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -55,7 +55,7 @@ export type UserMaxAggregateOutputType = {
   fullname: string | null
   email: string | null
   bio: string | null
-  school: string | null
+  school: $Enums.School | null
   passwordHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -219,7 +219,7 @@ export type UserGroupByOutputType = {
   fullname: string
   email: string
   bio: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt: Date
   updatedAt: Date
@@ -255,7 +255,7 @@ export type UserWhereInput = {
   fullname?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
   bio?: Prisma.StringNullableFilter<"User"> | string | null
-  school?: Prisma.StringFilter<"User"> | string
+  school?: Prisma.EnumSchoolFilter<"User"> | $Enums.School
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -303,7 +303,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   fullname?: Prisma.StringFilter<"User"> | string
   bio?: Prisma.StringNullableFilter<"User"> | string | null
-  school?: Prisma.StringFilter<"User"> | string
+  school?: Prisma.EnumSchoolFilter<"User"> | $Enums.School
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -345,7 +345,7 @@ export type UserScalarWhereWithAggregatesInput = {
   fullname?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
-  school?: Prisma.StringWithAggregatesFilter<"User"> | string
+  school?: Prisma.EnumSchoolWithAggregatesFilter<"User"> | $Enums.School
   passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -357,7 +357,7 @@ export type UserCreateInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -378,7 +378,7 @@ export type UserUncheckedCreateInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -398,7 +398,7 @@ export type UserUpdateInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -419,7 +419,7 @@ export type UserUncheckedUpdateInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -440,7 +440,7 @@ export type UserCreateManyInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -452,7 +452,7 @@ export type UserUpdateManyMutationInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -464,7 +464,7 @@ export type UserUncheckedUpdateManyInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -536,6 +536,10 @@ export type StringFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type EnumSchoolFieldUpdateOperationsInput = {
+  set?: $Enums.School
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -707,7 +711,7 @@ export type UserCreateWithoutPostsInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -727,7 +731,7 @@ export type UserUncheckedCreateWithoutPostsInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -762,7 +766,7 @@ export type UserUpdateWithoutPostsInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -782,7 +786,7 @@ export type UserUncheckedUpdateWithoutPostsInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -801,7 +805,7 @@ export type UserCreateWithoutLikesInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -821,7 +825,7 @@ export type UserUncheckedCreateWithoutLikesInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -856,7 +860,7 @@ export type UserUpdateWithoutLikesInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -876,7 +880,7 @@ export type UserUncheckedUpdateWithoutLikesInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -895,7 +899,7 @@ export type UserCreateWithoutFriendsInitiatedInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -915,7 +919,7 @@ export type UserUncheckedCreateWithoutFriendsInitiatedInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -939,7 +943,7 @@ export type UserCreateWithoutFriendsReceivedInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -959,7 +963,7 @@ export type UserUncheckedCreateWithoutFriendsReceivedInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -994,7 +998,7 @@ export type UserUpdateWithoutFriendsInitiatedInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1014,7 +1018,7 @@ export type UserUncheckedUpdateWithoutFriendsInitiatedInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1044,7 +1048,7 @@ export type UserUpdateWithoutFriendsReceivedInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1064,7 +1068,7 @@ export type UserUncheckedUpdateWithoutFriendsReceivedInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1083,7 +1087,7 @@ export type UserCreateWithoutSentMessagesInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1103,7 +1107,7 @@ export type UserUncheckedCreateWithoutSentMessagesInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1127,7 +1131,7 @@ export type UserCreateWithoutReceivedMessagesInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1147,7 +1151,7 @@ export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1182,7 +1186,7 @@ export type UserUpdateWithoutSentMessagesInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1202,7 +1206,7 @@ export type UserUncheckedUpdateWithoutSentMessagesInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1232,7 +1236,7 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1252,7 +1256,7 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1271,7 +1275,7 @@ export type UserCreateWithoutUploadsInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1291,7 +1295,7 @@ export type UserUncheckedCreateWithoutUploadsInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1315,7 +1319,7 @@ export type UserCreateWithoutProfileImageInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1335,7 +1339,7 @@ export type UserUncheckedCreateWithoutProfileImageInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1370,7 +1374,7 @@ export type UserUpdateWithoutUploadsInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1390,7 +1394,7 @@ export type UserUncheckedUpdateWithoutUploadsInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1420,7 +1424,7 @@ export type UserUpdateWithoutProfileImageInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1440,7 +1444,7 @@ export type UserUncheckedUpdateWithoutProfileImageInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1459,7 +1463,7 @@ export type UserCreateWithoutApiKeysInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1479,7 +1483,7 @@ export type UserUncheckedCreateWithoutApiKeysInput = {
   fullname: string
   email: string
   bio?: string | null
-  school: string
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1514,7 +1518,7 @@ export type UserUpdateWithoutApiKeysInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1534,7 +1538,7 @@ export type UserUncheckedUpdateWithoutApiKeysInput = {
   fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  school?: Prisma.StringFieldUpdateOperationsInput | string
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1745,7 +1749,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     fullname: string
     email: string
     bio: string | null
-    school: string
+    school: $Enums.School
     passwordHash: string
     createdAt: Date
     updatedAt: Date
@@ -2187,7 +2191,7 @@ export interface UserFieldRefs {
   readonly fullname: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly bio: Prisma.FieldRef<"User", 'String'>
-  readonly school: Prisma.FieldRef<"User", 'String'>
+  readonly school: Prisma.FieldRef<"User", 'School'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>

@@ -55,6 +55,13 @@ export type StringNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedStringNullableFilter<$PrismaModel> | string | null
 }
 
+export type EnumSchoolFilter<$PrismaModel = never> = {
+  equals?: $Enums.School | Prisma.EnumSchoolFieldRefInput<$PrismaModel>
+  in?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  notIn?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSchoolFilter<$PrismaModel> | $Enums.School
+}
+
 export type DateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -132,6 +139,16 @@ export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type EnumSchoolWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.School | Prisma.EnumSchoolFieldRefInput<$PrismaModel>
+  in?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  notIn?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSchoolWithAggregatesFilter<$PrismaModel> | $Enums.School
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSchoolFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSchoolFilter<$PrismaModel>
 }
 
 export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -279,6 +296,13 @@ export type NestedStringNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedStringNullableFilter<$PrismaModel> | string | null
 }
 
+export type NestedEnumSchoolFilter<$PrismaModel = never> = {
+  equals?: $Enums.School | Prisma.EnumSchoolFieldRefInput<$PrismaModel>
+  in?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  notIn?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSchoolFilter<$PrismaModel> | $Enums.School
+}
+
 export type NestedDateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -360,6 +384,16 @@ export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumSchoolWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.School | Prisma.EnumSchoolFieldRefInput<$PrismaModel>
+  in?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  notIn?: $Enums.School[] | Prisma.ListEnumSchoolFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSchoolWithAggregatesFilter<$PrismaModel> | $Enums.School
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSchoolFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSchoolFilter<$PrismaModel>
 }
 
 export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {

@@ -1226,6 +1226,20 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
+ * Reference to a field of type 'School'
+ */
+export type EnumSchoolFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'School'>
+    
+
+
+/**
+ * Reference to a field of type 'School[]'
+ */
+export type ListEnumSchoolFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'School[]'>
+    
+
+
+/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>

@@ -18,7 +18,7 @@ model User {
   fullname     String
   email        String   @unique
   bio          String?
-  school       String
+  school       School
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -135,4 +135,22 @@ model Session {
 
   @@index([expire], map: "IDX_session_expire")
   @@map("session")
+}
+
+enum School {
+  ABS
+  CC
+  EMINES
+  FGSES
+  SAP_PLUS_D
+  SHBM
+  MAHIR_CENTER
+  FMS
+  ISSB_P
+  AAIT
+  IPDE
+  IST_AND_I
+  ESAFE
+  SCHOOL_1337
+  SCI
 }
