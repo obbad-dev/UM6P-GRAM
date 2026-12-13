@@ -25,6 +25,10 @@ export default function PostCard({ post, onLike }) {
       )}
 
       <div className="feed-card-body">
+        {post.caption?.trim() && (
+          <p className="feed-caption">{post.caption}</p>
+        )}
+
         <button
           type="button"
           className="feed-like"
@@ -32,11 +36,13 @@ export default function PostCard({ post, onLike }) {
           aria-pressed={post.liked}
           onClick={() => onLike(post.id)}
         >
-          <Heart size={20} fill={post.liked ? 'currentColor' : 'none'} />
+          <Heart
+            size={20}
+            fill={post.liked ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          />
           {post.likes}
         </button>
-
-        <p><strong>{post.username}</strong> {post.caption}</p>
       </div>
     </article>
   )

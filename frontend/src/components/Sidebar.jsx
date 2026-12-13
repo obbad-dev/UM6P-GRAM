@@ -66,7 +66,6 @@ export default function Sidebar({ currentUser, hasUnreadMessages = false }) {
 
       <footer className="sidebar-footer">
         <div className="sidebar-note">
-          <span aria-hidden="true">✳</span>
           <p>Small moments.<br />A shared campus.</p>
           <small>There’s a place for you here.</small>
         </div>
