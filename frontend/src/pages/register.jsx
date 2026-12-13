@@ -4,12 +4,26 @@ import Button from '../components/Button'
 import Input from '../components/Input'
 import './auth.css'
 
+const schools = [
+  'ABS',
+  'CC',
+  'FGSES',
+  'SCHOOL_1337',
+  'SCI',
+  'SHBM',
+  'SASE',
+  'PPS',
+  'ISE',
+]
+
 function Register() {
   const [username, setUsername] = useState('')
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [school, setSchool] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false) 
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleRegister(event) {
     event.preventDefault()
@@ -22,7 +36,7 @@ function Register() {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password }),
+        body: JSON.stringify({ username, email, password, school }),
       })
 
       if (response.status === 201) {
@@ -62,6 +76,17 @@ function Register() {
       <form className="login-form" onSubmit={handleRegister}>
 
         <Input
+          id="fullname"
+          label="Full Name"
+          type="text"
+          placeholder="Enter your full name"
+          value={fullName}
+          onChange={(event) => setFullName(event.target.value)}
+          autoComplete="name"
+          required
+        />
+
+        <Input
           id="username"
           label="Username"
           type="text"
@@ -82,6 +107,29 @@ function Register() {
           autoComplete="email"
           required
         />
+
+        <div className="input-group">
+          <label htmlFor="school">School</label>
+
+          <div className="input-wrapper">
+            <select
+              id="school"
+              value={school}
+              onChange={(event) => setSchool(event.target.value)}
+              required
+            >
+              <option value="" disabled>
+                Choose your school
+              </option>
+
+              {schools.map((item) => (
+                <option key={item} value={item}>
+                  {item === 'SCHOOL_1337' ? '1337' : item}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
         <Input
           id="password"

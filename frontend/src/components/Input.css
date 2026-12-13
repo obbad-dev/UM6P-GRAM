@@ -14,7 +14,8 @@
   position: relative;
 }
 
-.input-wrapper input {
+.input-wrapper input, 
+.input-wrapper select {
   width: 100%;
   height: 49px;
   padding: 0 15px;
@@ -32,7 +33,8 @@
   color: #a0a0a0;
 }
 
-.input-wrapper input:focus {
+.input-wrapper input:focus,
+.input-wrapper select:focus {
   border-color: #ed5b35;
 }
 
