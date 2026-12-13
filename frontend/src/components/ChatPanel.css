@@ -1,0 +1,141 @@
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: white;
+}
+
+.chat-panel.peach {
+  --avatar-bg: #f5e1d4;
+  --avatar-color: #945b3e;
+}
+
+.chat-panel.green {
+  --avatar-bg: #e1ebe4;
+  --avatar-color: #365445;
+}
+
+.chat-panel.purple {
+  --avatar-bg: #eae6f5;
+  --avatar-color: #66539c;
+}
+
+/* Chat header */
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e5e7e6;
+}
+
+.chat-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: var(--avatar-bg);
+  color: var(--avatar-color);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chat-user {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-user h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #252927;
+}
+
+.chat-user p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #747975;
+}
+
+.chat-profile-link {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #69716c;
+  cursor: pointer;
+}
+
+.chat-profile-link:disabled {
+  cursor: default;
+}
+
+/* Message history */
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 24px;
+  padding: 24px;
+}
+
+.chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 24px;
+  border-top: 1px solid #e5e7e6;
+}
+
+.chat-composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid #dedfdd;
+  border-radius: 8px;
+  background: #f8f9f8;
+  color: #252927;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 150ms ease;
+}
+
+.chat-composer input:focus {
+  border-color: #ed5b35;
+}
+
+.chat-send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: #ed5b35;
+  color: white;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.chat-send:hover {
+  background: #d94b28;
+}
+
+.chat-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

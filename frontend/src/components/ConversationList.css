@@ -1,0 +1,132 @@
+.conversations-panel {
+	display: flex;
+	flex-direction: column;
+	width: 320px;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	border-right: 1px solid #e5e7e6;
+	padding: 20px;
+	min-height: 0;
+}
+
+.conversations-panel h2 {
+	margin: 0 0 20px;
+	font-size: 18px;
+	font-weight: 600;
+	color: #252927;
+}
+
+.conversations-panel h2 span {
+	color: #747975;
+	font-size: 14px;
+	font-weight: 400;
+}
+
+.conversation-search {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid #dedfdd;
+	border-radius: 8px;
+	color: #747975;
+}
+
+.conversation-search input {
+	width: 100%;
+	min-width: 0;
+	background: transparent;
+	border: none;
+	outline: none;
+	font: inherit;
+	font-size: 13px;
+	color: #252927;
+}
+
+.conversation-search:focus-within {
+	border-color: #ed5b35;
+}
+
+.conversation-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 20px;
+	overflow-y: auto;
+	min-height: 0;
+}
+
+.conversation-item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 14px 10px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	text-align: left;
+	font: inherit;
+	cursor: pointer;
+	transition: background-color 150ms ease;
+}
+
+.conversation-item:hover {
+	background-color: #f5f6f5;
+}
+
+.conversation-item.selected {
+	background-color: #fceee7;
+}
+
+.conversation-avatar {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.conversation-avatar.peach {
+	background-color: #f5e1d4;
+	color: #945b3e;
+}
+
+.conversation-avatar.green {
+	background-color: #e1ebe4;
+	color: #365445;
+}
+
+.conversation-avatar.purple {
+	background-color: #eae6f5;
+	color: #66539c;
+}
+
+.conversation-info {
+	flex: 1;
+	min-width: 0;
+}
+
+.conversation-info strong {
+	font-size: 14px;
+	font-weight: 600;
+	color: #252927;
+}
+
+.conversation-info p {
+	margin: 5px 0 0;
+	font-size: 12px;
+	color: #747975;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.conversation-empty {
+	text-align: center;
+	font-size: 13px;
+	color: #747975;
+}
