@@ -29,6 +29,5 @@ clean:
 
 fclean:
 	$(COMPOSE) down -v --rmi all --remove-orphans
-	docker system prune -af --volumes
 
 re: fclean all
