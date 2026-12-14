@@ -3,18 +3,7 @@ import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import Input from '../components/Input'
 import './auth.css'
-
-const schools = [
-  'ABS',
-  'CC',
-  'FGSES',
-  'SCHOOL_1337',
-  'SCI',
-  'SHBM',
-  'SASE',
-  'PPS',
-  'ISE',
-]
+import { schools } from '../constants/school'
 
 function Register() {
   const [username, setUsername] = useState('')

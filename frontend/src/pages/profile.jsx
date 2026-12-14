@@ -2,10 +2,11 @@ import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import { Link, Outlet } from 'react-router-dom'
 import { Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import './profile.css'
 import PostCard from '../components/PostCard';
 import campusPhoto from '../assets/campus-photo.jpg'
+import { AuthContext } from '../context/AuthContext';
 
 const initialPosts = [
   {
@@ -40,12 +41,7 @@ export default function Profile() {
 
   const [posts, setPosts] = useState(initialPosts);
 
-  const [profile, setProfile] = useState({
-    name: 'Yassine Amrani',
-    username: 'yassine.amrani',
-    bio: 'Computer science, good coffee & campus sunsets.',
-    school: 'School of Computer Science · UM6P'
-  })
+  const { user } = useContext(AuthContext);
 
   function handleLike(id) {
     setPosts((currentPosts) => currentPosts.map((post) => {
@@ -58,6 +54,16 @@ export default function Profile() {
       }
     }))
   }
+
+  function getInitials(name) {
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(word => word.charAt(0).toUpperCase())
+      .join('')
+  }
+
 
   return (
     <>
@@ -73,17 +79,17 @@ export default function Profile() {
 
             <div className="profile-details">
               <div className="profile-actions">
-                <span className="profile-avatar">YA</span>
+                <span className="profile-avatar">{getInitials(user.fullName)}</span>
                 <Link to="edit" className='profile-edit'>
                   <Pencil size={15} aria-hidden="true" />
                   Edit profile
                 </Link>
               </div>
 
-              <h2 className='profile-name'>{profile.name}</h2>
-              <p className='profile-username'>@{profile.username}</p>
-              <p className='profile-bio'>{profile.bio}</p>
-              <p className='profile-school'>{profile.school}</p>
+              <h2 className='profile-name'>{user.fullName}</h2>
+              <p className='profile-username'>@{user.username}</p>
+              <p className='profile-bio'>{user.bio || "No Bio yet."}</p>
+              <p className='profile-school'>{user.school === 'SCHOOL_1337' ? '1337' : user.school}</p>
               <div className='profile-stats'>
                 <span><strong>{posts.length}</strong> posts</span>
                 <span><strong>3</strong> friends</span>
@@ -104,7 +110,7 @@ export default function Profile() {
         </div>
       </ContentLayout>
 
-      <Outlet context={{ profile, setProfile }} />
+      <Outlet />
     </>
   )
 }

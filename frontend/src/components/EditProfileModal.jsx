@@ -1,36 +1,81 @@
-import { useState } from 'react'
+import { useState, useContext } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
 import Input from './Input'
 import Button from './Button'
 import './EditProfileModal.css'
+import { AuthContext } from '../context/AuthContext'
+import { schools } from '../constants/school'
+
 
 function EditProfileModal() {
-	const { profile, setProfile } = useOutletContext();
+	const { user, setUser } = useContext(AuthContext);
 	const navigate = useNavigate();
 
-	const [name, setName] = useState(profile.name);
-	const [username, setUsername] = useState(profile.username);
-	const [bio, setBio] = useState(profile.bio);
-	const [school, setSchool] = useState(profile.school);
+	const [fullName, setFullName] = useState(user.fullName);
+	const [username, setUsername] = useState(user.username);
+	const [bio, setBio] = useState(user.bio ?? '');
+	const [school, setSchool] = useState(user.school);
+
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [message, setMessage] = useState('');
 
 	function closeModal() {
 		navigate("/profile", { replace: true });
 	}
 
-	function handleSave(event) {
+	async function handleSave(event) {
 		event.preventDefault()
 
-		setProfile({
-			...profile,
-			name,
-			username,
-			bio,
-			school
-		})
+		if (isSubmitting)
+			return;
 
-		closeModal()
+		setIsSubmitting(true);
+		setMessage('');
+
+		try {
+			const response = await fetch('/api/users/me', {
+				method: "PATCH",
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					fullName,
+					username,
+					school,
+					bio,
+				})
+			})
+
+			if (!response.ok) {
+				const data = await response.json().catch(() => ({}));
+
+				const error = Array.isArray(data.message)
+					? data.message.join(' ')
+					: data.message;
+
+				setMessage(error || `Update failed (${response.status}).`);
+				return;
+			}
+
+
+			// fix: (pipironi) update with the values back from endpoint
+			setUser({
+				...user,
+				fullName,
+				username,
+				bio,
+				school
+			})
+
+			closeModal()
+		}
+		catch {
+			setMessage('Could not reach the server.')
+		}
+		finally {
+			setIsSubmitting(false);
+		}
+
 	}
 
 	return createPortal(
@@ -40,7 +85,7 @@ function EditProfileModal() {
 				<header className="modal-header">
 					<h2 id="edit-profile-title">Edit profile</h2>
 
-					<button type='button' replace className="modal-close" onClick={closeModal}>
+					<button type='button' className="modal-close" disabled={isSubmitting} onClick={closeModal}>
 						<X size={20} />
 					</button>
 				</header>
@@ -54,8 +99,8 @@ function EditProfileModal() {
 					<Input
 						id="profile-name"
 						label="Full name"
-						value={name}
-						onChange={event => setName(event.target.value)}
+						value={fullName}
+						onChange={event => setFullName(event.target.value)}
 						required
 					/>
 
@@ -82,22 +127,39 @@ function EditProfileModal() {
 						<small>{bio.length}/250</small>
 					</div>
 
-					<Input
-						id="profile-school"
-						label="School"
-						value={school}
-						onChange={event => setSchool(event.target.value)}
-					/>
+					<div className="input-group">
+						<label htmlFor="profile-school">School</label>
+
+						<div className="input-wrapper">
+							<select
+								id="profile-school"
+								value={school}
+								onChange={event => setSchool(event.target.value)}
+								required
+							>
+								{schools.map(item => (
+									<option key={item} value={item}>
+										{item === 'SCHOOL_1337' ? '1337' : item}
+									</option>
+								))}
+							</select>
+						</div>
+					</div>
 
 					<div className="modal-actions">
-						<Button variant="secondary" onClick={closeModal}>
+						<Button variant="secondary" disabled={isSubmitting} onClick={closeModal}>
 							Cancel
 						</Button>
 
-						<Button type="submit">
-							Save changes
+						<Button type="submit" disabled={isSubmitting}>
+							{isSubmitting ? 'Saving...' : 'Save changes'}
 						</Button>
 					</div>
+					{message && (
+						<p className="form-message">
+							{message}
+						</p>
+					)}
 
 				</form>
 
