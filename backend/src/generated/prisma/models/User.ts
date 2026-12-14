@@ -28,74 +28,102 @@ export type AggregateUser = {
 
 export type UserAvgAggregateOutputType = {
   id: number | null
+  profileImageId: number | null
 }
 
 export type UserSumAggregateOutputType = {
   id: number | null
+  profileImageId: number | null
 }
 
 export type UserMinAggregateOutputType = {
   id: number | null
   username: string | null
+  fullname: string | null
   email: string | null
+  bio: string | null
+  school: $Enums.School | null
   passwordHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  profileImageId: number | null
 }
 
 export type UserMaxAggregateOutputType = {
   id: number | null
   username: string | null
+  fullname: string | null
   email: string | null
+  bio: string | null
+  school: $Enums.School | null
   passwordHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  profileImageId: number | null
 }
 
 export type UserCountAggregateOutputType = {
   id: number
   username: number
+  fullname: number
   email: number
+  bio: number
+  school: number
   passwordHash: number
   createdAt: number
   updatedAt: number
+  profileImageId: number
   _all: number
 }
 
 
 export type UserAvgAggregateInputType = {
   id?: true
+  profileImageId?: true
 }
 
 export type UserSumAggregateInputType = {
   id?: true
+  profileImageId?: true
 }
 
 export type UserMinAggregateInputType = {
   id?: true
   username?: true
+  fullname?: true
   email?: true
+  bio?: true
+  school?: true
   passwordHash?: true
   createdAt?: true
   updatedAt?: true
+  profileImageId?: true
 }
 
 export type UserMaxAggregateInputType = {
   id?: true
   username?: true
+  fullname?: true
   email?: true
+  bio?: true
+  school?: true
   passwordHash?: true
   createdAt?: true
   updatedAt?: true
+  profileImageId?: true
 }
 
 export type UserCountAggregateInputType = {
   id?: true
   username?: true
+  fullname?: true
   email?: true
+  bio?: true
+  school?: true
   passwordHash?: true
   createdAt?: true
   updatedAt?: true
+  profileImageId?: true
   _all?: true
 }
 
@@ -188,10 +216,14 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type UserGroupByOutputType = {
   id: number
   username: string
+  fullname: string
   email: string
+  bio: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt: Date
   updatedAt: Date
+  profileImageId: number | null
   _count: UserCountAggregateOutputType | null
   _avg: UserAvgAggregateOutputType | null
   _sum: UserSumAggregateOutputType | null
@@ -220,10 +252,14 @@ export type UserWhereInput = {
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   id?: Prisma.IntFilter<"User"> | number
   username?: Prisma.StringFilter<"User"> | string
+  fullname?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
+  bio?: Prisma.StringNullableFilter<"User"> | string | null
+  school?: Prisma.EnumSchoolFilter<"User"> | $Enums.School
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  profileImageId?: Prisma.IntNullableFilter<"User"> | number | null
   posts?: Prisma.PostListRelationFilter
   likes?: Prisma.LikeListRelationFilter
   friendsInitiated?: Prisma.FriendListRelationFilter
@@ -231,16 +267,21 @@ export type UserWhereInput = {
   sentMessages?: Prisma.MessageListRelationFilter
   receivedMessages?: Prisma.MessageListRelationFilter
   uploads?: Prisma.UploadListRelationFilter
+  profileImage?: Prisma.XOR<Prisma.UploadNullableScalarRelationFilter, Prisma.UploadWhereInput> | null
   apiKeys?: Prisma.ApiKeyListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrderInput | Prisma.SortOrder
   posts?: Prisma.PostOrderByRelationAggregateInput
   likes?: Prisma.LikeOrderByRelationAggregateInput
   friendsInitiated?: Prisma.FriendOrderByRelationAggregateInput
@@ -248,6 +289,7 @@ export type UserOrderByWithRelationInput = {
   sentMessages?: Prisma.MessageOrderByRelationAggregateInput
   receivedMessages?: Prisma.MessageOrderByRelationAggregateInput
   uploads?: Prisma.UploadOrderByRelationAggregateInput
+  profileImage?: Prisma.UploadOrderByWithRelationInput
   apiKeys?: Prisma.ApiKeyOrderByRelationAggregateInput
 }
 
@@ -255,9 +297,13 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   id?: number
   username?: string
   email?: string
+  profileImageId?: number
   AND?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
+  fullname?: Prisma.StringFilter<"User"> | string
+  bio?: Prisma.StringNullableFilter<"User"> | string | null
+  school?: Prisma.EnumSchoolFilter<"User"> | $Enums.School
   passwordHash?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -268,16 +314,21 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   sentMessages?: Prisma.MessageListRelationFilter
   receivedMessages?: Prisma.MessageListRelationFilter
   uploads?: Prisma.UploadListRelationFilter
+  profileImage?: Prisma.XOR<Prisma.UploadNullableScalarRelationFilter, Prisma.UploadWhereInput> | null
   apiKeys?: Prisma.ApiKeyListRelationFilter
-}, "id" | "username" | "email">
+}, "id" | "username" | "email" | "profileImageId">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
@@ -291,15 +342,22 @@ export type UserScalarWhereWithAggregatesInput = {
   NOT?: Prisma.UserScalarWhereWithAggregatesInput | Prisma.UserScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"User"> | number
   username?: Prisma.StringWithAggregatesFilter<"User"> | string
+  fullname?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
+  bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  school?: Prisma.EnumSchoolWithAggregatesFilter<"User"> | $Enums.School
   passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
+  profileImageId?: Prisma.IntNullableWithAggregatesFilter<"User"> | number | null
 }
 
 export type UserCreateInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -310,16 +368,21 @@ export type UserCreateInput = {
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
@@ -332,7 +395,10 @@ export type UserUncheckedCreateInput = {
 
 export type UserUpdateInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -343,16 +409,21 @@ export type UserUpdateInput = {
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
@@ -366,15 +437,22 @@ export type UserUncheckedUpdateInput = {
 export type UserCreateManyInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
 }
 
 export type UserUpdateManyMutationInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -383,45 +461,63 @@ export type UserUpdateManyMutationInput = {
 export type UserUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type UserCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  fullname?: Prisma.SortOrder
   email?: Prisma.SortOrder
+  bio?: Prisma.SortOrder
+  school?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  profileImageId?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -429,8 +525,21 @@ export type UserScalarRelationFilter = {
   isNot?: Prisma.UserWhereInput
 }
 
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
+}
+
 export type StringFieldUpdateOperationsInput = {
   set?: string
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type EnumSchoolFieldUpdateOperationsInput = {
+  set?: $Enums.School
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -439,6 +548,14 @@ export type DateTimeFieldUpdateOperationsInput = {
 
 export type IntFieldUpdateOperationsInput = {
   set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
   increment?: number
   decrement?: number
   multiply?: number
@@ -535,12 +652,44 @@ export type UserCreateNestedOneWithoutUploadsInput = {
   connect?: Prisma.UserWhereUniqueInput
 }
 
+export type UserCreateNestedOneWithoutProfileImageInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProfileImageInput, Prisma.UserUncheckedCreateWithoutProfileImageInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProfileImageInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUncheckedCreateNestedOneWithoutProfileImageInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProfileImageInput, Prisma.UserUncheckedCreateWithoutProfileImageInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProfileImageInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
 export type UserUpdateOneRequiredWithoutUploadsNestedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutUploadsInput, Prisma.UserUncheckedCreateWithoutUploadsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutUploadsInput
   upsert?: Prisma.UserUpsertWithoutUploadsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUploadsInput, Prisma.UserUpdateWithoutUploadsInput>, Prisma.UserUncheckedUpdateWithoutUploadsInput>
+}
+
+export type UserUpdateOneWithoutProfileImageNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProfileImageInput, Prisma.UserUncheckedCreateWithoutProfileImageInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProfileImageInput
+  upsert?: Prisma.UserUpsertWithoutProfileImageInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProfileImageInput, Prisma.UserUpdateWithoutProfileImageInput>, Prisma.UserUncheckedUpdateWithoutProfileImageInput>
+}
+
+export type UserUncheckedUpdateOneWithoutProfileImageNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProfileImageInput, Prisma.UserUncheckedCreateWithoutProfileImageInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProfileImageInput
+  upsert?: Prisma.UserUpsertWithoutProfileImageInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProfileImageInput, Prisma.UserUpdateWithoutProfileImageInput>, Prisma.UserUncheckedUpdateWithoutProfileImageInput>
 }
 
 export type UserCreateNestedOneWithoutApiKeysInput = {
@@ -559,7 +708,10 @@ export type UserUpdateOneRequiredWithoutApiKeysNestedInput = {
 
 export type UserCreateWithoutPostsInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -569,16 +721,21 @@ export type UserCreateWithoutPostsInput = {
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPostsInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
   friendsReceived?: Prisma.FriendUncheckedCreateNestedManyWithoutFriendInput
@@ -606,7 +763,10 @@ export type UserUpdateToOneWithWhereWithoutPostsInput = {
 
 export type UserUpdateWithoutPostsInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -616,16 +776,21 @@ export type UserUpdateWithoutPostsInput = {
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPostsInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
   friendsReceived?: Prisma.FriendUncheckedUpdateManyWithoutFriendNestedInput
@@ -637,7 +802,10 @@ export type UserUncheckedUpdateWithoutPostsInput = {
 
 export type UserCreateWithoutLikesInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -647,16 +815,21 @@ export type UserCreateWithoutLikesInput = {
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLikesInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
   friendsReceived?: Prisma.FriendUncheckedCreateNestedManyWithoutFriendInput
@@ -684,7 +857,10 @@ export type UserUpdateToOneWithWhereWithoutLikesInput = {
 
 export type UserUpdateWithoutLikesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -694,16 +870,21 @@ export type UserUpdateWithoutLikesInput = {
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLikesInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
   friendsReceived?: Prisma.FriendUncheckedUpdateManyWithoutFriendNestedInput
@@ -715,7 +896,10 @@ export type UserUncheckedUpdateWithoutLikesInput = {
 
 export type UserCreateWithoutFriendsInitiatedInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -725,16 +909,21 @@ export type UserCreateWithoutFriendsInitiatedInput = {
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFriendsInitiatedInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsReceived?: Prisma.FriendUncheckedCreateNestedManyWithoutFriendInput
@@ -751,7 +940,10 @@ export type UserCreateOrConnectWithoutFriendsInitiatedInput = {
 
 export type UserCreateWithoutFriendsReceivedInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -761,16 +953,21 @@ export type UserCreateWithoutFriendsReceivedInput = {
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFriendsReceivedInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
@@ -798,7 +995,10 @@ export type UserUpdateToOneWithWhereWithoutFriendsInitiatedInput = {
 
 export type UserUpdateWithoutFriendsInitiatedInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -808,16 +1008,21 @@ export type UserUpdateWithoutFriendsInitiatedInput = {
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendsInitiatedInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsReceived?: Prisma.FriendUncheckedUpdateManyWithoutFriendNestedInput
@@ -840,7 +1045,10 @@ export type UserUpdateToOneWithWhereWithoutFriendsReceivedInput = {
 
 export type UserUpdateWithoutFriendsReceivedInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -850,16 +1058,21 @@ export type UserUpdateWithoutFriendsReceivedInput = {
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendsReceivedInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
@@ -871,7 +1084,10 @@ export type UserUncheckedUpdateWithoutFriendsReceivedInput = {
 
 export type UserCreateWithoutSentMessagesInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -881,16 +1097,21 @@ export type UserCreateWithoutSentMessagesInput = {
   friendsReceived?: Prisma.FriendCreateNestedManyWithoutFriendInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSentMessagesInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
@@ -907,7 +1128,10 @@ export type UserCreateOrConnectWithoutSentMessagesInput = {
 
 export type UserCreateWithoutReceivedMessagesInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -917,16 +1141,21 @@ export type UserCreateWithoutReceivedMessagesInput = {
   friendsReceived?: Prisma.FriendCreateNestedManyWithoutFriendInput
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReceivedMessagesInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
@@ -954,7 +1183,10 @@ export type UserUpdateToOneWithWhereWithoutSentMessagesInput = {
 
 export type UserUpdateWithoutSentMessagesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -964,16 +1196,21 @@ export type UserUpdateWithoutSentMessagesInput = {
   friendsReceived?: Prisma.FriendUpdateManyWithoutFriendNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSentMessagesInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
@@ -996,7 +1233,10 @@ export type UserUpdateToOneWithWhereWithoutReceivedMessagesInput = {
 
 export type UserUpdateWithoutReceivedMessagesInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1006,16 +1246,21 @@ export type UserUpdateWithoutReceivedMessagesInput = {
   friendsReceived?: Prisma.FriendUpdateManyWithoutFriendNestedInput
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
@@ -1027,7 +1272,10 @@ export type UserUncheckedUpdateWithoutReceivedMessagesInput = {
 
 export type UserCreateWithoutUploadsInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1037,16 +1285,21 @@ export type UserCreateWithoutUploadsInput = {
   friendsReceived?: Prisma.FriendCreateNestedManyWithoutFriendInput
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
   apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUploadsInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
@@ -1059,6 +1312,50 @@ export type UserUncheckedCreateWithoutUploadsInput = {
 export type UserCreateOrConnectWithoutUploadsInput = {
   where: Prisma.UserWhereUniqueInput
   create: Prisma.XOR<Prisma.UserCreateWithoutUploadsInput, Prisma.UserUncheckedCreateWithoutUploadsInput>
+}
+
+export type UserCreateWithoutProfileImageInput = {
+  username: string
+  fullname: string
+  email: string
+  bio?: string | null
+  school: $Enums.School
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostCreateNestedManyWithoutAuthorInput
+  likes?: Prisma.LikeCreateNestedManyWithoutUserInput
+  friendsInitiated?: Prisma.FriendCreateNestedManyWithoutUserInput
+  friendsReceived?: Prisma.FriendCreateNestedManyWithoutFriendInput
+  sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
+  uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  apiKeys?: Prisma.ApiKeyCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutProfileImageInput = {
+  id?: number
+  username: string
+  fullname: string
+  email: string
+  bio?: string | null
+  school: $Enums.School
+  passwordHash: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
+  likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
+  friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
+  friendsReceived?: Prisma.FriendUncheckedCreateNestedManyWithoutFriendInput
+  sentMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  receivedMessages?: Prisma.MessageUncheckedCreateNestedManyWithoutReceiverInput
+  uploads?: Prisma.UploadUncheckedCreateNestedManyWithoutUserInput
+  apiKeys?: Prisma.ApiKeyUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutProfileImageInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutProfileImageInput, Prisma.UserUncheckedCreateWithoutProfileImageInput>
 }
 
 export type UserUpsertWithoutUploadsInput = {
@@ -1074,7 +1371,10 @@ export type UserUpdateToOneWithWhereWithoutUploadsInput = {
 
 export type UserUpdateWithoutUploadsInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1084,16 +1384,21 @@ export type UserUpdateWithoutUploadsInput = {
   friendsReceived?: Prisma.FriendUpdateManyWithoutFriendNestedInput
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
   apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUploadsInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
@@ -1103,9 +1408,62 @@ export type UserUncheckedUpdateWithoutUploadsInput = {
   apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutUserNestedInput
 }
 
+export type UserUpsertWithoutProfileImageInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutProfileImageInput, Prisma.UserUncheckedUpdateWithoutProfileImageInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutProfileImageInput, Prisma.UserUncheckedCreateWithoutProfileImageInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutProfileImageInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutProfileImageInput, Prisma.UserUncheckedUpdateWithoutProfileImageInput>
+}
+
+export type UserUpdateWithoutProfileImageInput = {
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUpdateManyWithoutAuthorNestedInput
+  likes?: Prisma.LikeUpdateManyWithoutUserNestedInput
+  friendsInitiated?: Prisma.FriendUpdateManyWithoutUserNestedInput
+  friendsReceived?: Prisma.FriendUpdateManyWithoutFriendNestedInput
+  sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
+  uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  apiKeys?: Prisma.ApiKeyUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutProfileImageInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
+  likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
+  friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
+  friendsReceived?: Prisma.FriendUncheckedUpdateManyWithoutFriendNestedInput
+  sentMessages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  receivedMessages?: Prisma.MessageUncheckedUpdateManyWithoutReceiverNestedInput
+  uploads?: Prisma.UploadUncheckedUpdateManyWithoutUserNestedInput
+  apiKeys?: Prisma.ApiKeyUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserCreateWithoutApiKeysInput = {
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1116,15 +1474,20 @@ export type UserCreateWithoutApiKeysInput = {
   sentMessages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   receivedMessages?: Prisma.MessageCreateNestedManyWithoutReceiverInput
   uploads?: Prisma.UploadCreateNestedManyWithoutUserInput
+  profileImage?: Prisma.UploadCreateNestedOneWithoutProfileImageForInput
 }
 
 export type UserUncheckedCreateWithoutApiKeysInput = {
   id?: number
   username: string
+  fullname: string
   email: string
+  bio?: string | null
+  school: $Enums.School
   passwordHash: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  profileImageId?: number | null
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutAuthorInput
   likes?: Prisma.LikeUncheckedCreateNestedManyWithoutUserInput
   friendsInitiated?: Prisma.FriendUncheckedCreateNestedManyWithoutUserInput
@@ -1152,7 +1515,10 @@ export type UserUpdateToOneWithWhereWithoutApiKeysInput = {
 
 export type UserUpdateWithoutApiKeysInput = {
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1163,15 +1529,20 @@ export type UserUpdateWithoutApiKeysInput = {
   sentMessages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   receivedMessages?: Prisma.MessageUpdateManyWithoutReceiverNestedInput
   uploads?: Prisma.UploadUpdateManyWithoutUserNestedInput
+  profileImage?: Prisma.UploadUpdateOneWithoutProfileImageForNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApiKeysInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  fullname?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  school?: Prisma.EnumSchoolFieldUpdateOperationsInput | $Enums.School
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  profileImageId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   posts?: Prisma.PostUncheckedUpdateManyWithoutAuthorNestedInput
   likes?: Prisma.LikeUncheckedUpdateManyWithoutUserNestedInput
   friendsInitiated?: Prisma.FriendUncheckedUpdateManyWithoutUserNestedInput
@@ -1278,10 +1649,14 @@ export type UserCountOutputTypeCountApiKeysArgs<ExtArgs extends runtime.Types.Ex
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   username?: boolean
+  fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  profileImageId?: boolean
   posts?: boolean | Prisma.User$postsArgs<ExtArgs>
   likes?: boolean | Prisma.User$likesArgs<ExtArgs>
   friendsInitiated?: boolean | Prisma.User$friendsInitiatedArgs<ExtArgs>
@@ -1289,6 +1664,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sentMessages?: boolean | Prisma.User$sentMessagesArgs<ExtArgs>
   receivedMessages?: boolean | Prisma.User$receivedMessagesArgs<ExtArgs>
   uploads?: boolean | Prisma.User$uploadsArgs<ExtArgs>
+  profileImage?: boolean | Prisma.User$profileImageArgs<ExtArgs>
   apiKeys?: boolean | Prisma.User$apiKeysArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
@@ -1296,31 +1672,45 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
 export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   username?: boolean
+  fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  profileImageId?: boolean
+  profileImage?: boolean | Prisma.User$profileImageArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   username?: boolean
+  fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  profileImageId?: boolean
+  profileImage?: boolean | Prisma.User$profileImageArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
   id?: boolean
   username?: boolean
+  fullname?: boolean
   email?: boolean
+  bio?: boolean
+  school?: boolean
   passwordHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  profileImageId?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "email" | "passwordHash" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "username" | "fullname" | "email" | "bio" | "school" | "passwordHash" | "createdAt" | "updatedAt" | "profileImageId", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   posts?: boolean | Prisma.User$postsArgs<ExtArgs>
   likes?: boolean | Prisma.User$likesArgs<ExtArgs>
@@ -1329,11 +1719,16 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sentMessages?: boolean | Prisma.User$sentMessagesArgs<ExtArgs>
   receivedMessages?: boolean | Prisma.User$receivedMessagesArgs<ExtArgs>
   uploads?: boolean | Prisma.User$uploadsArgs<ExtArgs>
+  profileImage?: boolean | Prisma.User$profileImageArgs<ExtArgs>
   apiKeys?: boolean | Prisma.User$apiKeysArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  profileImage?: boolean | Prisma.User$profileImageArgs<ExtArgs>
+}
+export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  profileImage?: boolean | Prisma.User$profileImageArgs<ExtArgs>
+}
 
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
@@ -1345,15 +1740,20 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sentMessages: Prisma.$MessagePayload<ExtArgs>[]
     receivedMessages: Prisma.$MessagePayload<ExtArgs>[]
     uploads: Prisma.$UploadPayload<ExtArgs>[]
+    profileImage: Prisma.$UploadPayload<ExtArgs> | null
     apiKeys: Prisma.$ApiKeyPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
     username: string
+    fullname: string
     email: string
+    bio: string | null
+    school: $Enums.School
     passwordHash: string
     createdAt: Date
     updatedAt: Date
+    profileImageId: number | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -1755,6 +2155,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   sentMessages<T extends Prisma.User$sentMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sentMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   receivedMessages<T extends Prisma.User$receivedMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receivedMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   uploads<T extends Prisma.User$uploadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$uploadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UploadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  profileImage<T extends Prisma.User$profileImageArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$profileImageArgs<ExtArgs>>): Prisma.Prisma__UploadClient<runtime.Types.Result.GetResult<Prisma.$UploadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   apiKeys<T extends Prisma.User$apiKeysArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$apiKeysArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApiKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1787,10 +2188,14 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
 export interface UserFieldRefs {
   readonly id: Prisma.FieldRef<"User", 'Int'>
   readonly username: Prisma.FieldRef<"User", 'String'>
+  readonly fullname: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
+  readonly bio: Prisma.FieldRef<"User", 'String'>
+  readonly school: Prisma.FieldRef<"User", 'School'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly profileImageId: Prisma.FieldRef<"User", 'Int'>
 }
     
 
@@ -2045,6 +2450,10 @@ export type UserCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions
    */
   data: Prisma.UserCreateManyInput | Prisma.UserCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2115,6 +2524,10 @@ export type UserUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many Users to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2349,6 +2762,25 @@ export type User$uploadsArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.UploadScalarFieldEnum | Prisma.UploadScalarFieldEnum[]
+}
+
+/**
+ * User.profileImage
+ */
+export type User$profileImageArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Upload
+   */
+  select?: Prisma.UploadSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Upload
+   */
+  omit?: Prisma.UploadOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UploadInclude<ExtArgs> | null
+  where?: Prisma.UploadWhereInput
 }
 
 /**

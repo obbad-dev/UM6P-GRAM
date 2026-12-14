@@ -76,3 +76,8 @@ export type Upload = Prisma.UploadModel
  * 
  */
 export type ApiKey = Prisma.ApiKeyModel
+/**
+ * Model Session
+ * 
+ */
+export type Session = Prisma.SessionModel

@@ -25,3 +25,8 @@ pgdata/
 # Logs
 *.log
 npm-debug.log*
+# test
+*.spec.ts
+# upload
+uploads/
+

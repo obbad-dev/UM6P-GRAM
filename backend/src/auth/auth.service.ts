@@ -12,7 +12,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 const SAFE_USER_SELECT = {
   id: true,
+  fullname: true,
   username: true,
+  school: true,
   email: true,
   createdAt: true,
 } as const;
@@ -36,6 +38,8 @@ export class AuthService implements OnModuleInit {
     try {
       const user = await this.prisma.user.create({
         data: {
+          fullname: createAuthDto.fullName,
+          school: createAuthDto.school,
           username: createAuthDto.username,
           email: createAuthDto.email,
           passwordHash,
@@ -43,7 +47,14 @@ export class AuthService implements OnModuleInit {
         select: SAFE_USER_SELECT,
       });
 
-      return user;
+      return {
+        id: user.id,
+        fullName: user.fullname,
+        school: user.school,
+        username: user.username,
+        email: user.email,
+        createdAt: user.createdAt,
+      };
     } catch (error) {
       if (
         (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
@@ -56,12 +67,13 @@ export class AuthService implements OnModuleInit {
   }
 
   async validateCredentials(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+    const { username, password } = loginDto;
 
     const user = await this.prisma.user.findUnique({
-      where: { email },
+      where: { username },
       select: {
         ...SAFE_USER_SELECT,
+        bio: true,
         passwordHash: true,
       },
     });
@@ -70,13 +82,16 @@ export class AuthService implements OnModuleInit {
     const isValid = await this.passwordHasher.verify(hashToVerify, password);
 
     if (!user || !isValid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid username or password');
     }
 
     return {
       id: user.id,
       username: user.username,
       email: user.email,
+      fullName: user.fullname,
+      school: user.school,
+      bio: user.bio,
       createdAt: user.createdAt,
     };
   }
@@ -92,13 +107,24 @@ export class AuthService implements OnModuleInit {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: SAFE_USER_SELECT,
+      select: {
+        ...SAFE_USER_SELECT,
+        bio: true,
+      },
     });
 
     if (!user) {
       throw new UnauthorizedException('Authentication required');
     }
 
-    return user;
+    return {
+      id: user.id,
+      username: user.username,
+      fullName: user.fullname,
+      school: user.school,
+      email: user.email,
+      bio: user.bio,
+      createdAt: user.createdAt,
+    };
   }
 }

@@ -15,7 +15,10 @@ datasource db {
 model User {
   id           Int      @id @default(autoincrement())
   username     String   @unique
+  fullname     String
   email        String   @unique
+  bio          String?
+  school       School
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -30,7 +33,10 @@ model User {
   sentMessages     Message[] @relation("SentMessages")
   receivedMessages Message[] @relation("ReceivedMessages")
 
-  uploads Upload[]
+  uploads          Upload[] @relation("UserUploads")
+
+  profileImageId   Int?     @unique
+  profileImage     Upload?  @relation("ProfileImage", fields: [profileImageId], references: [id], onDelete: SetNull)
 
   apiKeys ApiKey[]
 }
@@ -100,7 +106,8 @@ model Upload {
   createdAt    DateTime @default(now())
 
   userId       Int
-  user         User     @relation(fields: [userId], references: [id])
+  user         User     @relation("UserUploads", fields: [userId], references: [id])
+  profileImageFor  User? @relation("ProfileImage")
 
   postId       Int?     @unique
   post         Post?    @relation(fields: [postId], references: [id])
@@ -128,4 +135,16 @@ model Session {
 
   @@index([expire], map: "IDX_session_expire")
   @@map("session")
+}
+
+enum School {
+  ABS
+  CC
+  FGSES
+  SCHOOL_1337
+  SCI
+  SHBM
+  SASE
+  PPS
+  ISE
 }

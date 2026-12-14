@@ -9,7 +9,16 @@
 * 🟢 You can import this file directly.
 */
 
+export const School = {
+  ABS: 'ABS',
+  CC: 'CC',
+  FGSES: 'FGSES',
+  SCHOOL_1337: 'SCHOOL_1337',
+  SCI: 'SCI',
+  SHBM: 'SHBM',
+  SASE: 'SASE',
+  PPS: 'PPS',
+  ISE: 'ISE'
+} as const
 
-
-// This file is empty because there are no enums in the schema.
-export {}
+export type School = (typeof School)[keyof typeof School]

@@ -1,5 +1,16 @@
 import { SessionOptions, Store } from 'express-session';
 
+export const SESSION_COOKIE_NAME = 'um6pgram.sid';
+
+export function buildSessionCookieClearOptions(isProduction: boolean) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: isProduction,
+    path: '/',
+  };
+}
+
 export function buildSessionOptions(
   secret: string | undefined | null,
   store: Store | undefined | null,
@@ -20,15 +31,12 @@ export function buildSessionOptions(
   return {
     secret,
     store,
-    name: 'um6pgram.sid',
+    name: SESSION_COOKIE_NAME,
     resave: false,
     saveUninitialized: false,
     rolling: true,
     cookie: {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isProduction,
-      path: '/',
+      ...buildSessionCookieClearOptions(isProduction),
       maxAge: 1800000,
     },
   };

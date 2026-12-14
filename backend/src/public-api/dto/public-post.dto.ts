@@ -1,0 +1,42 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { School } from '../../generated/prisma/enums.js';
+
+export class PublicPostDto {
+  @ApiProperty({ type: 'integer' })
+  id!: number;
+
+  @ApiProperty({ type: 'string', nullable: true, example: null })
+  content!: string | null;
+
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ type: 'string', format: 'date-time' })
+  updatedAt!: string;
+
+  @ApiProperty({
+    type: 'object',
+    properties: {
+      id: { type: 'integer' },
+      username: { type: 'string' },
+      fullName: { type: 'string' },
+      school: { type: 'string', enum: Object.values(School) },
+    },
+    required: ['id', 'username', 'fullName', 'school'],
+    selfRequired: true,
+  })
+  author!: { id: number; username: string; fullName: string; school: School };
+
+  @ApiProperty({
+    type: 'object',
+    properties: {
+      id: { type: 'integer' },
+      mimeType: { type: 'string' },
+      sizeBytes: { type: 'integer' },
+    },
+    required: ['id', 'mimeType', 'sizeBytes'],
+    selfRequired: true,
+    nullable: true,
+  })
+  upload!: { id: number; mimeType: string; sizeBytes: number } | null;
+}
