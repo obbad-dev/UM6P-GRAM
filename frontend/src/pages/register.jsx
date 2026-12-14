@@ -36,7 +36,7 @@ function Register() {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password, school }),
+        body: JSON.stringify({ fullName, username, email, password, school }),
       })
 
       if (response.status === 201) {
@@ -83,6 +83,7 @@ function Register() {
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
           autoComplete="name"
+          minLength={3}
           required
         />
 
@@ -94,6 +95,7 @@ function Register() {
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           autoComplete="username"
+          minLength={3}
           required
         />
 
@@ -135,7 +137,7 @@ function Register() {
           id="password"
           label="Password"
           type="password"
-          placeholder="At least 8 characters"
+          placeholder="Enter your password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="new-password"

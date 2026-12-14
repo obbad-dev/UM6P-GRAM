@@ -10,12 +10,11 @@ function Login() {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const { setUser } = useContext(AuthContext); 
+  const { setUser } = useContext(AuthContext);
 
   async function handleLogin(event) {
     event.preventDefault()
     if (isSubmitting) return
-Username
     setIsSubmitting(true)
     setMessage('')
 
@@ -23,7 +22,7 @@ Username
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ username, password }),
       })
 
       const data = await response.json()
@@ -71,7 +70,7 @@ Username
           placeholder="Enter your username"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          autoComplete="email"
+          autoComplete="username"
           required
         />
 
@@ -108,30 +107,6 @@ Username
           {message}
         </p>
       )}
-
-      {/* Demo information */}
-      <div className="demo-notice">
-
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        >
-          <rect x="5" y="10" width="14" height="11" rx="2" />
-          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-          <circle cx="12" cy="15" r="1" />
-        </svg>
-
-        <p>
-          Frontend demo · no real account required.
-          <br />
-          Use a sample password, not your university password.
-        </p>
-
-      </div>
 
     </div>
   )
