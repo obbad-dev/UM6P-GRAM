@@ -95,32 +95,53 @@ export class PostsService {
   async createPost(
     callerId: number | undefined,
     dto: CreatePostDto,
-    file: PostUploadedFile,
+    file: PostUploadedFile | undefined,
   ): Promise<SafePost> {
+    const content = dto.content ?? null;
+    if (!file && content === null) {
+      throw new BadRequestException(
+        'upload or content one of them is required',
+      );
+    }
+
     const validCallerId = this.requireCallerId(callerId);
     await this.requireCallerExists(validCallerId);
-    const storageKey = await this.fileStorage.save(file);
+    let storageKey: string | undefined = undefined;
 
     try {
-      return this.convertToSafePost(await this.prisma.post.create({
-        data: {
-          authorId: validCallerId,
-          content: dto.content ?? null,
-          upload: {
-            create: {
-              userId: validCallerId,
-              storageKey,
-              originalName: file.originalname || 'upload',
-              mimeType: file.mimetype,
-              sizeBytes: file.buffer.length,
+      let post: PostRow;
+      if (file === undefined) {
+        post = await this.prisma.post.create({
+          data: {
+            authorId: validCallerId,
+            content: dto.content,
+          },
+          select: SAFE_POST_SELECT,
+        });
+      } 
+      else {
+        storageKey = await this.fileStorage.save(file);
+        post = await this.prisma.post.create({
+          data: {
+            authorId: validCallerId,
+            content,
+            upload: {
+              create: {
+                userId: validCallerId,
+                storageKey,
+                mimeType: file.mimetype,
+                sizeBytes: file.size,
+                originalName: file.originalname || 'upload',
+              },
             },
           },
-        },
-        select: SAFE_POST_SELECT,
-      }));
-
+          select: SAFE_POST_SELECT,
+        });
+      }
+      return this.convertToSafePost(post);
     } catch (error) {
-      await this.cleanupStoredFile(storageKey, 'after database failure');
+      if (storageKey !== undefined)
+        await this.cleanupStoredFile(storageKey, 'after database failure');
       if (
         hasPrismaErrorCode(error, 'P2003') ||
         hasPrismaErrorCode(error, 'P2025')
@@ -143,11 +164,13 @@ export class PostsService {
         fullName: post.author.fullname,
         school: post.author.school,
       },
-      upload: post.upload ? {
-        id: post.upload.id,
-        mimeType: post.upload.mimeType,
-        sizeBytes: post.upload.sizeBytes,
-      } : null,
+      upload: post.upload
+        ? {
+            id: post.upload.id,
+            mimeType: post.upload.mimeType,
+            sizeBytes: post.upload.sizeBytes,
+          }
+        : null,
     };
   }
 
@@ -226,11 +249,13 @@ export class PostsService {
     }
 
     try {
-      return this.convertToSafePost(await this.prisma.post.update({
-        where: { id: validPostId, authorId: validCallerId },
-        data: { content: dto.content },
-        select: SAFE_POST_SELECT,
-      }));
+      return this.convertToSafePost(
+        await this.prisma.post.update({
+          where: { id: validPostId, authorId: validCallerId },
+          data: { content: dto.content },
+          select: SAFE_POST_SELECT,
+        }),
+      );
     } catch (error) {
       this.rethrowPostMutationError(error);
     }
@@ -281,10 +306,7 @@ export class PostsService {
     }
   }
 
-  async likePost(
-    callerId: number | undefined,
-    postId: number,
-  ): Promise<void> {
+  async likePost(callerId: number | undefined, postId: number): Promise<void> {
     const validCallerId = this.requireCallerId(callerId);
     const validPostId = this.requirePostId(postId);
 
