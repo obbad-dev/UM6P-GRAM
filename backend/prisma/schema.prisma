@@ -140,17 +140,11 @@ model Session {
 enum School {
   ABS
   CC
-  EMINES
   FGSES
-  SAP_PLUS_D
-  SHBM
-  MAHIR_CENTER
-  FMS
-  ISSB_P
-  AAIT
-  IPDE
-  IST_AND_I
-  ESAFE
   SCHOOL_1337
   SCI
+  SHBM
+  SASE
+  PPS
+  ISE
 }

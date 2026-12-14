@@ -12,19 +12,13 @@
 export const School = {
   ABS: 'ABS',
   CC: 'CC',
-  EMINES: 'EMINES',
   FGSES: 'FGSES',
-  SAP_PLUS_D: 'SAP_PLUS_D',
-  SHBM: 'SHBM',
-  MAHIR_CENTER: 'MAHIR_CENTER',
-  FMS: 'FMS',
-  ISSB_P: 'ISSB_P',
-  AAIT: 'AAIT',
-  IPDE: 'IPDE',
-  IST_AND_I: 'IST_AND_I',
-  ESAFE: 'ESAFE',
   SCHOOL_1337: 'SCHOOL_1337',
-  SCI: 'SCI'
+  SCI: 'SCI',
+  SHBM: 'SHBM',
+  SASE: 'SASE',
+  PPS: 'PPS',
+  ISE: 'ISE'
 } as const
 
 export type School = (typeof School)[keyof typeof School]
