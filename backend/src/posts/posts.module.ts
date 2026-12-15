@@ -23,6 +23,6 @@ import { PostFileStorageService } from './storage/post-file-storage.service.js';
       },
     },
   ],
-  exports: [PostsService],
+  exports: [PostsService, PostFileStorageService],
 })
 export class PostsModule {}

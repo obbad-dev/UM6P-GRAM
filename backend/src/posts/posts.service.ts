@@ -28,6 +28,11 @@ const SAFE_POST_SELECT = {
       username: true,
       fullname: true,
       school: true,
+      profileImage: {
+        select: {
+          storageKey: true,
+        },
+      },
     },
   },
   upload: {
@@ -49,6 +54,9 @@ interface PostRow {
     username: string;
     fullname: string;
     school: School;
+    profileImage: {
+      storageKey: string;
+    } | null;
   };
   upload: SafePost['upload'];
 }
@@ -63,6 +71,9 @@ export interface SafePost {
     username: string;
     fullName: string;
     school: School;
+    profileImage: {
+      storageKey: string;
+    } | null;
   };
   upload: {
     id: number;
@@ -118,8 +129,7 @@ export class PostsService {
           },
           select: SAFE_POST_SELECT,
         });
-      } 
-      else {
+      } else {
         storageKey = await this.fileStorage.save(file);
         post = await this.prisma.post.create({
           data: {
@@ -163,6 +173,7 @@ export class PostsService {
         username: post.author.username,
         fullName: post.author.fullname,
         school: post.author.school,
+        profileImage: post.author.profileImage,
       },
       upload: post.upload
         ? {

@@ -15,6 +15,16 @@ export class PublicUserProfileDto {
 
   @ApiProperty({ type: 'string', format: 'date-time', example: '2023-01-01T00:00:00.000Z' })
   createdAt!: string;
+  @ApiProperty({
+    type: 'object',
+    properties: {
+      storageKey: { type: 'string' },
+    },
+    required: ['storageKey'],
+    nullable: true,
+    selfRequired: true,
+  })
+  profileImage!: { storageKey: string } | null;
 }
 
 export class PublicUserProfileDetailsDto extends PublicUserProfileDto {

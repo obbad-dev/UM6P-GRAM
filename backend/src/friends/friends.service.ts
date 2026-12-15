@@ -17,6 +17,10 @@ export interface FriendProfile {
   fullName: string;
   school: School;
   createdAt: Date;
+  profileImage: {
+    storageKey: string;
+  } | null;
+
 }
 
 export interface FriendsListResult {
@@ -29,6 +33,11 @@ const SAFE_FRIEND_SELECT = {
   fullname: true,
   school: true,
   createdAt: true,
+  profileImage: {
+    select: {
+      storageKey: true,
+    },
+  },
 } as const;
 
 @Injectable()
@@ -125,7 +134,8 @@ export class FriendsService {
         fullName: row.friend.fullname,
         school: row.friend.school,
         createdAt: row.friend.createdAt,
-       };
+        profileImage: row.friend.profileImage,
+      };
     });
 
     let nextCursor: number | null = null;

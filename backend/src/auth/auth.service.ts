@@ -110,6 +110,11 @@ export class AuthService implements OnModuleInit {
       select: {
         ...SAFE_USER_SELECT,
         bio: true,
+        profileImage: {
+          select: {
+            storageKey: true,
+          },
+        },
       },
     });
 
@@ -125,6 +130,7 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       bio: user.bio,
       createdAt: user.createdAt,
+      profileImage: user.profileImage,
     };
   }
 }

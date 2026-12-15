@@ -45,7 +45,7 @@ export class PostsController {
   createPost(
     @Req() req: Request,
     @Body() dto: CreatePostDto,
-    @UploadedFile(PostFileValidationPipe) file: PostUploadedFile,
+    @UploadedFile(PostFileValidationPipe) file: PostUploadedFile | undefined,
   ): Promise<CreatedPost> {
     return this.postsService.createPost(req.session?.userId, dto, file);
   }

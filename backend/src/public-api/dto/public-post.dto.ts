@@ -21,11 +21,25 @@ export class PublicPostDto {
       username: { type: 'string' },
       fullName: { type: 'string' },
       school: { type: 'string', enum: Object.values(School) },
+      profileImage: {
+        type: 'object',
+        properties: {
+          storageKey: { type: 'string' },
+        },
+        required: ['storageKey'],
+        nullable: true,
+      },
     },
-    required: ['id', 'username', 'fullName', 'school'],
+    required: ['id', 'username', 'fullName', 'school', 'profileImage'],
     selfRequired: true,
   })
-  author!: { id: number; username: string; fullName: string; school: School };
+  author!: {
+    id: number;
+    username: string;
+    fullName: string;
+    school: School;
+    profileImage: { storageKey: string } | null;
+  };
 
   @ApiProperty({
     type: 'object',
