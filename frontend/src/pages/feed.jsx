@@ -19,7 +19,7 @@ export default function Feed({ posts, setPosts }) {
     )
   }
 
- const sortedPosts = [...posts].sort((a, b) => a.hoursAgo - b.hoursAgo)
+  const sortedPosts = [...posts].sort((a, b) => a.hoursAgo - b.hoursAgo)
 
   return (
     <>
