@@ -3,7 +3,6 @@ import { Search } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import FriendCard from '../components/FriendCard'
-import './friends.css'
 
 const initialPeople = [
   {
@@ -96,14 +95,22 @@ export default function Friends() {
       />
 
       <ContentLayout>
-        <section className="friends-column" aria-labelledby="friends-title">
-          <header className="friends-intro">
-            <p className="friends-eyebrow">Life is better connected</p>
+        <section className="w-full max-w-[820px] min-w-0 text-[#252927] @container" aria-labelledby="friends-title">
+          <header className="
+            [&_h2]:my-2.5 [&_h2]:text-[clamp(24px,3vw,32px)] [&_h2]:tracking-[-1px] [&_p]:m-0
+            [&_p]:text-[#69716c] [&_p]:text-[14px]
+          ">
+            <p className="text-[#806c60]! text-[10px]! font-semibold tracking-[1.4px] uppercase">Life is better connected</p>
             <h2 id="friends-title">Find your kind of people.</h2>
             <p>Classmates today. Connections for a lifetime.</p>
           </header>
 
-          <label className="friends-search">
+          <label className="
+            flex items-center gap-2.5 mt-[26px] mb-5 px-3.5 min-h-11 border border-[#dedfdd] rounded-lg
+            bg-white text-[#747975] focus-within:[outline:2px_solid_#bc4627] [&_input]:w-full
+            [&_input]:min-w-0 [&_input]:border-0 [&_input]:outline-none [&_input]:bg-transparent
+            [&_input]:[font:inherit]
+          ">
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
@@ -117,16 +124,26 @@ export default function Friends() {
             />
           </label>
 
-          <div className="friends-tabs" role="group" aria-label="People filter">
+          <div className="flex gap-6 mb-5 border-b border-[#e5e7e6]" role="group" aria-label="People filter">
             <button
+              className="
+                py-3 px-0 border-0 border-b-2 border-transparent bg-transparent text-[#666d68]
+                [font-family:inherit] text-[14px] cursor-pointer aria-pressed:border-b-[#d45230]
+                aria-pressed:text-[#ae3f24] aria-pressed:font-semibold
+              "
               type="button"
               aria-pressed={activeTab === 'friends'}
               onClick={() => changeTab('friends')}
             >
-              My friends <span className="friends-count">{friendCount}</span>
+              My friends <span className="ml-1 py-0.5 px-1.5 rounded-[5px] bg-[#fff0e9] text-[#ae3f24] text-[12px]">{friendCount}</span>
             </button>
 
             <button
+              className="
+                py-3 px-0 border-0 border-b-2 border-transparent bg-transparent text-[#666d68]
+                [font-family:inherit] text-[14px] cursor-pointer aria-pressed:border-b-[#d45230]
+                aria-pressed:text-[#ae3f24] aria-pressed:font-semibold
+              "
               type="button"
               aria-pressed={activeTab === 'discover'}
               onClick={() => changeTab('discover')}
@@ -135,9 +152,9 @@ export default function Friends() {
             </button>
           </div>
 
-          {notice && <p className="friends-notice" role="status">{notice}</p>}
+          {notice && <p className="text-[#59635c] text-[14px]" role="status">{notice}</p>}
 
-          <div className="friends-grid">
+          <div className="grid grid-cols-2 gap-4 [@container(max-width:480px)]:grid-cols-1">
             {visiblePeople.map((person) => (
               <FriendCard
                 key={person.id}
@@ -149,7 +166,7 @@ export default function Friends() {
           </div>
 
           {visiblePeople.length === 0 && (
-            <p className="friends-empty">
+            <p className="text-[#59635c] text-[14px]">
               {query
                 ? `No students match “${search.trim()}”.`
                 : activeTab === 'friends'

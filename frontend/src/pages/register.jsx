@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import Input from '../components/Input'
-import './auth.css'
 
 const schools = [
   'ABS',
@@ -59,21 +58,24 @@ function Register() {
   }
 
   return (
-    <div className="login-content">
+    <div className="w-full max-w-[400px] m-auto py-10">
 
-      <p className="login-eyebrow">
+      <p className="text-[10px] font-semibold tracking-[2px] text-[#ed5b35] mt-0 mb-5">
         JOIN THE UM6P COMMUNITY
       </p>
 
-      <h2 className="login-title">
+      <h2 className="
+        text-[32px] font-semibold tracking-[-1.5px] leading-[1.2] mt-0 mb-4
+        [@media(max-width:768px)]:text-[30px]
+      ">
         Your story starts here.
       </h2>
 
-      <p className="login-description">
+      <p className="text-[14px] leading-[1.8] text-[#85858a] mt-0 mb-[30px]">
         Create your account and connect with your campus.
       </p>
 
-      <form className="login-form" onSubmit={handleRegister}>
+      <form className="flex flex-col gap-5" onSubmit={handleRegister}>
 
         <Input
           id="fullname"
@@ -110,11 +112,16 @@ function Register() {
           required
         />
 
-        <div className="input-group">
+        <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-[#242830]">
           <label htmlFor="school">School</label>
 
-          <div className="input-wrapper">
+          <div className="relative">
             <select
+              className="
+                w-full h-[49px] py-0 pl-[15px] border border-[#dedede] rounded-lg bg-white text-[#242830]
+                [font-family:inherit] text-[14px] outline-none transition-[border-color] duration-200
+                ease-[ease] focus:border-[#ed5b35] pr-[15px]
+              "
               id="school"
               value={school}
               onChange={(event) => setSchool(event.target.value)}
@@ -145,23 +152,23 @@ function Register() {
           required
         />
 
-        <Button type="submit" disabled={isSubmitting}>
+        <Button className="mt-[3px] w-full" type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Creating account…' : 'Create account'}
-          <span className="button-arrow">→</span>
+          <span className="text-[19px] font-normal">→</span>
         </Button>
 
       </form>
 
-      <p className="register-text">
+      <p className="text-center my-6 text-[12px] text-[#929292]">
         Already have an account?{' '}
 
-        <Link to="/login" className="register-link">
+        <Link to="/login" className="text-[#ed5b35] bg-transparent border-none p-0 font-semibold cursor-pointer hover:underline">
           Log in
         </Link>
       </p>
 
       {message && (
-        <p className="form-message" role="status">
+        <p className="text-[#666] text-[12px] text-center" role="status">
           {message}
         </p>
       )}
