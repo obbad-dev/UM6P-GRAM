@@ -47,10 +47,11 @@ export class PublicPostDto {
       id: { type: 'integer' },
       mimeType: { type: 'string' },
       sizeBytes: { type: 'integer' },
+      storageKey: { type: 'string' },
     },
-    required: ['id', 'mimeType', 'sizeBytes'],
+    required: ['id', 'mimeType', 'sizeBytes', 'storageKey'],
     selfRequired: true,
     nullable: true,
   })
-  upload!: { id: number; mimeType: string; sizeBytes: number } | null;
+  upload!: { id: number; mimeType: string; sizeBytes: number; storageKey: string } | null;
 }

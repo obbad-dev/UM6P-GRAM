@@ -40,6 +40,7 @@ const SAFE_POST_SELECT = {
       id: true,
       mimeType: true,
       sizeBytes: true,
+      storageKey: true,
     },
   },
 } as const;
@@ -79,15 +80,11 @@ export interface SafePost {
     id: number;
     mimeType: string;
     sizeBytes: number;
+    storageKey: string;
   } | null;
 }
 
 export type CreatedPost = SafePost;
-
-export interface PostFileResult {
-  buffer: Buffer;
-  mimeType: string;
-}
 
 export interface PostsListResult {
   items: SafePost[];
@@ -180,6 +177,7 @@ export class PostsService {
             id: post.upload.id,
             mimeType: post.upload.mimeType,
             sizeBytes: post.upload.sizeBytes,
+            storageKey: post.upload.storageKey,
           }
         : null,
     };
@@ -250,7 +248,7 @@ export class PostsService {
 
     const existingPost = await this.prisma.post.findUnique({
       where: { id: validPostId },
-      select: { authorId: true },
+      select: { authorId: true, upload: { select: { id: true } } },
     });
     if (!existingPost) {
       throw new NotFoundException('Post not found');
@@ -258,7 +256,9 @@ export class PostsService {
     if (existingPost.authorId !== validCallerId) {
       throw new ForbiddenException('You can only update your own posts');
     }
-
+    if (existingPost.upload == null && dto.content === null) {
+      throw new BadRequestException('Post content cannot be null');
+    }
     try {
       return this.convertToSafePost(
         await this.prisma.post.update({
@@ -360,42 +360,6 @@ export class PostsService {
         postId: validPostId,
       },
     });
-  }
-
-  async getPostFile(
-    callerId: number | undefined,
-    postId: number,
-  ): Promise<PostFileResult> {
-    const validCallerId = this.requireCallerId(callerId);
-    const validPostId = this.requirePostId(postId);
-
-    await this.requireCallerExists(validCallerId);
-
-    const post = await this.prisma.post.findUnique({
-      where: { id: validPostId },
-      select: {
-        upload: {
-          select: {
-            storageKey: true,
-            mimeType: true,
-          },
-        },
-      },
-    });
-
-    if (!post) {
-      throw new NotFoundException('Post not found');
-    }
-    if (!post.upload) {
-      throw new NotFoundException('File not found');
-    }
-
-    const buffer = await this.fileStorage.read(post.upload.storageKey);
-
-    return {
-      buffer,
-      mimeType: post.upload.mimeType,
-    };
   }
 
   private rethrowPostMutationError(error: unknown): never {
