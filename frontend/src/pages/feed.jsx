@@ -1,8 +1,23 @@
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import PostCard from '../components/PostCard'
+import { useEffect } from 'react'
+import { getPosts } from '../api/posts'
 
 export default function Feed({ posts, setPosts }) {
+
+  useEffect(() => {
+  async function loadPosts() {
+    try {
+      const data = await getPosts()
+      setPosts(data)
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  loadPosts()
+}, [setPosts])
 
   function handleLike(id) {
     setPosts((currentPosts) =>
@@ -17,8 +32,6 @@ export default function Feed({ posts, setPosts }) {
       })
     )
   }
-
- const sortedPosts = [...posts].sort((a, b) => a.hoursAgo - b.hoursAgo)
 
   return (
     <>
@@ -35,11 +48,11 @@ export default function Feed({ posts, setPosts }) {
           ">
             <h2>Around UM6P</h2>
           </div>
-          {sortedPosts.map((post) => (
-            <PostCard key={post.id} post={post} onLike={handleLike} />
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} />
           ))}
 
-          {sortedPosts.length === 0 && <p role="status">No posts yet.</p>}
+          {posts.length === 0 && <p role="status">No posts yet.</p>}
         </section>
       </ContentLayout>
     </>

@@ -53,7 +53,6 @@ export class PostFileValidationPipe implements PipeTransform {
       mimetype: file.mimetype || '',
       size: file.buffer.length,
     };
-
     const isValid = await this.fileTypeValidator.isValid(acceptedFile);
     if (!isValid) {
       throw new BadRequestException(

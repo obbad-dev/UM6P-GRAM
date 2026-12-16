@@ -16,39 +16,10 @@ import Friends from './pages/friends'
 import CreatePost from './pages/CreatePost'
 import Messages from './pages/messages'
 
-import campusPhoto from './assets/campus-photo.jpg'
 
-const initialPosts = [
-  {
-    id: 1,
-    author: 'Aya Benali',
-    initials: 'AB',
-    username: 'aya.benali',
-    location: 'UM6P · Rabat',
-    category: 'Campus life',
-    hoursAgo: 2,
-    image: campusPhoto,
-    imageAlt: 'UM6P campus buildings',
-    caption: 'A little reminder to look up on your way to class. Our campus never gets old. ☀️',
-    likes: 129,
-    liked: false,
-  },
-  {
-    id: 2,
-    author: 'Omar El Fassi',
-    initials: 'OE',
-    username: 'omar.elfassi',
-    location: 'Campus gardens',
-    category: 'Study',
-    hoursAgo: 4,
-    caption: 'The best study break? A little fresh air with good company.',
-    likes: 84,
-    liked: false,
-  },
-]
 
 function App() {
-  const [posts, setPosts] = useState(initialPosts)
+ const [posts, setPosts] = useState([])
 
   function publishPost(caption, image) {
     const newPost = {
@@ -91,7 +62,7 @@ function App() {
             <Route path="/profile" element={<Profile />}>
               <Route path="edit" element={<EditProfileModal />}/>
             </Route>
-            <Route path="/posts/new" element={<CreatePost onPublish={publishPost} />}/>
+            <Route path="/posts/new" element={<CreatePost />}/>
           </Route>
         </Route>
       </Routes>
