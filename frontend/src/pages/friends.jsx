@@ -1,75 +1,70 @@
-import { useState } from 'react'
 import { Search } from 'lucide-react'
+import { useState, useEffect } from 'react'
 import PageHeader from '../components/PageHeader'
+import { getFriends, searchUsers, addFriend, removeFriend } from '../api/friends'
 import ContentLayout from '../components/ContentLayout'
 import FriendCard from '../components/FriendCard'
 
-const initialPeople = [
-  {
-    id: 1,
-    name: 'Aya Benali',
-    username: 'aya.benali',
-    initials: 'AB',
-    school: 'School of Architecture',
-    color: 'green',
-    isFriend: true,
-  },
-  {
-    id: 2,
-    name: 'Omar El Fassi',
-    username: 'omar.elfassi',
-    initials: 'OE',
-    school: 'School of Computer Science',
-    color: 'purple',
-    isFriend: true,
-  },
-  {
-    id: 3,
-    name: 'Salma Idrissi',
-    username: 'salma.idrissi',
-    initials: 'SI',
-    school: 'School of Business',
-    color: 'pink',
-    isFriend: true,
-  },
-  {
-    id: 4,
-    name: 'Amine Tazi',
-    username: 'amine.tazi',
-    initials: 'AT',
-    school: 'School of Engineering',
-    color: 'blue',
-    isFriend: false,
-  },
-  {
-    id: 5,
-    name: 'Lina Alaoui',
-    username: 'lina.alaoui',
-    initials: 'LA',
-    school: 'School of Computer Science',
-    color: 'peach',
-    isFriend: false,
-  },
-]
-
 export default function Friends() {
-  const [people, setPeople] = useState(initialPeople)
+  const [people, setPeople] = useState([])
+  const [discoveredPeople, setDiscoveredPeople] = useState([])
   const [activeTab, setActiveTab] = useState('friends')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
 
-  function updateFriendship(person, isFriend) {
-    setPeople((currentPeople) =>
-      currentPeople.map((student) =>
-        student.id === person.id ? { ...student, isFriend } : student
-      )
-    )
+  useEffect(() => {
+    async function loadFriends() {
+      try {
+        const data = await getFriends()
 
-    setNotice(
-      isFriend
-        ? `${person.name} was added to My friends.`
-        : `${person.name} was removed from My friends.`
-    )
+        const friends = data.map(person => ({
+          ...person,
+          name: person.fullName,
+          initials: person.fullName.slice(0, 2).toUpperCase(),
+          color: 'green',
+          isFriend: true
+        }))
+
+        setPeople(friends)
+      } catch (error) {
+        console.error(error)
+      }
+    }
+
+    loadFriends()
+  }, [])
+
+  async function handleAddFriend(person) {
+    try {
+      await addFriend(person.id)
+
+      setPeople(current => [
+        ...current,
+        { ...person, isFriend: true }
+      ])
+
+      setDiscoveredPeople(current =>
+        current.filter(user => user.id !== person.id)
+      )
+
+      setNotice('Friend added successfully')
+    } catch (error) {
+      setNotice(error.message)
+    }
+  }
+
+  async function handleRemoveFriend(person) {
+    try {
+      await removeFriend(person.id)
+
+      setPeople(current =>
+        current.filter(user => user.id !== person.id)
+      )
+
+      setNotice('Friend removed successfully')
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
 
   function changeTab(tab) {
@@ -80,13 +75,46 @@ export default function Friends() {
   const friendCount = people.filter((person) => person.isFriend).length
   const query = search.trim().toLowerCase()
 
-  const visiblePeople = people.filter((person) => {
-    const matchesTab = person.isFriend === (activeTab === 'friends')
-    const searchText = `${person.name} @${person.username} ${person.school}`
+  useEffect(() => {
+    if (activeTab !== 'discover' || !query) {
+      setDiscoveredPeople([])
+      return
+    }
 
-    return matchesTab && searchText.toLowerCase().includes(query)
-  })
+    let cancelled = false
 
+    async function loadUsers() {
+      try {
+        const data = await searchUsers(query)
+
+        const users = data.map(person => ({
+          ...person,
+          name: person.fullName,
+          initials: person.fullName.slice(0, 2).toUpperCase(),
+          color: 'green',
+          isFriend: false
+        }))
+
+        if (!cancelled)
+          setDiscoveredPeople(users)
+      } catch (error) {
+        console.error(error)
+      }
+    }
+
+    loadUsers()
+
+    return () => {
+      cancelled = true
+    }
+  }, [search, activeTab, query])
+
+  const visiblePeople = activeTab === 'discover'
+    ? discoveredPeople
+    : people.filter(person =>
+      person.isFriend &&
+      person.username.toLowerCase().includes(query)
+    )
   return (
     <>
       <PageHeader
@@ -114,9 +142,10 @@ export default function Friends() {
             <Search size={17} aria-hidden="true" />
             <input
               type="search"
-              aria-label="Search students or schools"
-              placeholder="Search students or schools..."
+              aria-label="Search by username..."
+              placeholder="Search by username..."
               value={search}
+              maxLength={20}
               onChange={(event) => {
                 setSearch(event.target.value)
                 setNotice('')
@@ -159,8 +188,8 @@ export default function Friends() {
               <FriendCard
                 key={person.id}
                 person={person}
-                onAdd={(student) => updateFriendship(student, true)}
-                onRemove={(student) => updateFriendship(student, false)}
+                onAdd={handleAddFriend}
+                onRemove={handleRemoveFriend}
               />
             ))}
           </div>
@@ -171,7 +200,7 @@ export default function Friends() {
                 ? `No students match “${search.trim()}”.`
                 : activeTab === 'friends'
                   ? 'Your friends list is empty. Open Discover people to add someone.'
-                  : 'You are already friends with everyone in this demo.'}
+                  : 'Search for students by username.'}
             </p>
           )}
         </section>
