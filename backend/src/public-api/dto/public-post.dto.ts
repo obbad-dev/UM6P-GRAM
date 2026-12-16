@@ -53,5 +53,14 @@ export class PublicPostDto {
     selfRequired: true,
     nullable: true,
   })
-  upload!: { id: number; mimeType: string; sizeBytes: number; storageKey: string } | null;
+  upload!: {
+    id: number;
+    mimeType: string;
+    sizeBytes: number;
+    storageKey: string;
+  } | null;
+  @ApiProperty({ type: 'integer' })
+  likesCount!: number;
+  @ApiProperty({ type: 'boolean' })
+  isLiked!: boolean;
 }

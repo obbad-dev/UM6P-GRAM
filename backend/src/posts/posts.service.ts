@@ -43,6 +43,7 @@ const SAFE_POST_SELECT = {
       storageKey: true,
     },
   },
+  _count: { select: {likes: true } }
 } as const;
 
 interface PostRow {
@@ -59,6 +60,8 @@ interface PostRow {
       storageKey: string;
     } | null;
   };
+  _count: { likes: number };
+  likes: {id: number}[];
   upload: SafePost['upload'];
 }
 
@@ -82,6 +85,8 @@ export interface SafePost {
     sizeBytes: number;
     storageKey: string;
   } | null;
+  likesCount: number;
+  isLiked: boolean;
 }
 
 export type CreatedPost = SafePost;
@@ -124,7 +129,7 @@ export class PostsService {
             authorId: validCallerId,
             content: dto.content,
           },
-          select: SAFE_POST_SELECT,
+          select: this.selectPostForViewer(validCallerId),
         });
       } else {
         storageKey = await this.fileStorage.save(file);
@@ -142,7 +147,7 @@ export class PostsService {
               },
             },
           },
-          select: SAFE_POST_SELECT,
+          select: this.selectPostForViewer(validCallerId),
         });
       }
       return this.convertToSafePost(post);
@@ -158,6 +163,15 @@ export class PostsService {
 
       throw error;
     }
+  }
+  private selectPostForViewer(userId: number) {
+    return {
+      ...SAFE_POST_SELECT,
+      likes: {
+        where: { userId },
+        select: { id: true },
+      },
+    } as const;
   }
   private convertToSafePost(post: PostRow): SafePost {
     return {
@@ -180,6 +194,8 @@ export class PostsService {
             storageKey: post.upload.storageKey,
           }
         : null,
+    likesCount: post._count.likes,
+    isLiked: post.likes.length > 0,
     };
   }
 
@@ -193,7 +209,7 @@ export class PostsService {
     await this.requireCallerExists(validCallerId);
     const post = await this.prisma.post.findUnique({
       where: { id: validPostId },
-      select: SAFE_POST_SELECT,
+      select: this.selectPostForViewer(validCallerId),
     });
     if (!post) {
       throw new NotFoundException('Post not found');
@@ -225,7 +241,7 @@ export class PostsService {
       where,
       orderBy: { id: 'desc' },
       take: POSTS_PAGE_SIZE + 1,
-      select: SAFE_POST_SELECT,
+      select: this.selectPostForViewer(validCallerId)
     });
 
     const hasMore = rows.length > POSTS_PAGE_SIZE;
@@ -264,7 +280,7 @@ export class PostsService {
         await this.prisma.post.update({
           where: { id: validPostId, authorId: validCallerId },
           data: { content: dto.content },
-          select: SAFE_POST_SELECT,
+          select: this.selectPostForViewer(validCallerId),
         }),
       );
     } catch (error) {
