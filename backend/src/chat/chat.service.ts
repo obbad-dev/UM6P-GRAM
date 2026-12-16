@@ -1,6 +1,20 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+
+type ConversationRow = {
+  userId: number;
+  fullName: string;
+  username: string;
+  school: string;
+  messageId: number | null;
+  senderId: number | null;
+  receiverId: number | null;
+  content: string | null;
+  createdAt: Date | null;
+  readAt: Date | null;
+};
+
 @Injectable()
 export class ChatService {
   constructor(private readonly prisma: PrismaService) {}
@@ -76,4 +90,154 @@ export class ChatService {
 		take: limit,
 	});
 	}
+
+
+	async listConversations(userId: number, cursor?: string) {
+		if (!Number.isSafeInteger(userId) || userId <= 0) {
+			throw new BadRequestException('Invalid user ID');
+		}
+
+		const limit = 20;
+
+		// 1. Find friends and the latest messages in each direction.
+		const [friends, sent, received] = await Promise.all([
+			this.prisma.friend.findMany({
+			where: { userId },
+			select: { friendId: true },
+			}),
+
+			this.prisma.message.findMany({
+			where: { senderId: userId },
+			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+			distinct: ['receiverId'],
+			select: {
+				id: true,
+				senderId: true,
+				receiverId: true,
+				content: true,
+				createdAt: true,
+				readAt: true,
+			},
+			}),
+
+			this.prisma.message.findMany({
+			where: { receiverId: userId },
+			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+			distinct: ['senderId'],
+			select: {
+				id: true,
+				senderId: true,
+				receiverId: true,
+				content: true,
+				createdAt: true,
+				readAt: true,
+			},
+			}),
+		]);
+
+		// 2. Keep the latest message for each partner.
+		type MessagePreview = (typeof sent)[number];
+		const latestByUser = new Map<number, MessagePreview>();
+
+		for (const message of [...sent, ...received]) {
+			const partnerId =
+			message.senderId === userId
+				? message.receiverId
+				: message.senderId;
+
+			const previous = latestByUser.get(partnerId);
+
+			if (
+			!previous ||
+			message.createdAt > previous.createdAt ||
+			(message.createdAt.getTime() ===
+				previous.createdAt.getTime() &&
+				message.id > previous.id)
+			) {
+			latestByUser.set(partnerId, message);
+			}
+		}
+
+		// 3. Combine friends and message partners without duplicates.
+		const partnerIds = [
+			...new Set([
+			...friends.map((friend) => friend.friendId),
+			...latestByUser.keys(),
+			]),
+		];
+
+		// 4. Retrieve their public profile information.
+		const users = await this.prisma.user.findMany({
+			where: { id: { in: partnerIds } },
+			select: {
+			id: true,
+			fullname: true,
+			username: true,
+			school: true,
+			},
+		});
+
+		const summaries = users.map((user) => ({
+			user: {
+			id: user.id,
+			fullName: user.fullname,
+			username: user.username,
+			school: user.school,
+			},
+			lastMessage: latestByUser.get(user.id) ?? null,
+		}));
+
+		// 5. Sort latest conversations first; friends without messages last.
+		summaries.sort((a, b) => {
+			if (!a.lastMessage && !b.lastMessage) {
+			return a.user.id - b.user.id;
+			}
+
+			if (!a.lastMessage) return 1;
+			if (!b.lastMessage) return -1;
+
+			return (
+			b.lastMessage.createdAt.getTime() -
+				a.lastMessage.createdAt.getTime() ||
+			b.lastMessage.id - a.lastMessage.id ||
+			a.user.id - b.user.id
+			);
+		});
+
+		// 6. Paginate the sorted results.
+		let start = 0;
+
+		if (cursor !== undefined) {
+			const cursorId = Number(cursor);
+
+			if (
+			!/^[1-9]\d*$/.test(cursor) ||
+			!Number.isSafeInteger(cursorId) ||
+			cursorId > 2147483647
+			) {
+			throw new BadRequestException('Invalid cursor');
+			}
+
+			const index = summaries.findIndex(
+			(item) => item.user.id === cursorId,
+			);
+
+			if (index === -1) {
+			throw new BadRequestException('Invalid cursor');
+			}
+
+			start = index + 1;
+		}
+
+		const page = summaries.slice(start, start + limit);
+		const hasMore = start + limit < summaries.length;
+
+		return {
+			items: page,
+			nextCursor: hasMore
+			? String(page[page.length - 1].user.id)
+			: null,
+		};
+	}
+
 }

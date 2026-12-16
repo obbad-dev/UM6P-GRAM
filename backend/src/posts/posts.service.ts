@@ -28,6 +28,11 @@ const SAFE_POST_SELECT = {
       username: true,
       fullname: true,
       school: true,
+      profileImage: {
+        select: {
+          storageKey: true,
+        },
+      },
     },
   },
   upload: {
@@ -35,8 +40,10 @@ const SAFE_POST_SELECT = {
       id: true,
       mimeType: true,
       sizeBytes: true,
+      storageKey: true,
     },
   },
+  _count: { select: {likes: true } }
 } as const;
 
 interface PostRow {
@@ -49,7 +56,12 @@ interface PostRow {
     username: string;
     fullname: string;
     school: School;
+    profileImage: {
+      storageKey: string;
+    } | null;
   };
+  _count: { likes: number };
+  likes: {id: number}[];
   upload: SafePost['upload'];
 }
 
@@ -63,20 +75,21 @@ export interface SafePost {
     username: string;
     fullName: string;
     school: School;
+    profileImage: {
+      storageKey: string;
+    } | null;
   };
   upload: {
     id: number;
     mimeType: string;
     sizeBytes: number;
+    storageKey: string;
   } | null;
+  likesCount: number;
+  isLiked: boolean;
 }
 
 export type CreatedPost = SafePost;
-
-export interface PostFileResult {
-  buffer: Buffer;
-  mimeType: string;
-}
 
 export interface PostsListResult {
   items: SafePost[];
@@ -95,32 +108,52 @@ export class PostsService {
   async createPost(
     callerId: number | undefined,
     dto: CreatePostDto,
-    file: PostUploadedFile,
+    file: PostUploadedFile | undefined,
   ): Promise<SafePost> {
+    const content = dto.content ?? null;
+    if (!file && content === null) {
+      throw new BadRequestException(
+        'upload or content one of them is required',
+      );
+    }
+
     const validCallerId = this.requireCallerId(callerId);
     await this.requireCallerExists(validCallerId);
-    const storageKey = await this.fileStorage.save(file);
+    let storageKey: string | undefined = undefined;
 
     try {
-      return this.convertToSafePost(await this.prisma.post.create({
-        data: {
-          authorId: validCallerId,
-          content: dto.content ?? null,
-          upload: {
-            create: {
-              userId: validCallerId,
-              storageKey,
-              originalName: file.originalname || 'upload',
-              mimeType: file.mimetype,
-              sizeBytes: file.buffer.length,
+      let post: PostRow;
+      if (file === undefined) {
+        post = await this.prisma.post.create({
+          data: {
+            authorId: validCallerId,
+            content: dto.content,
+          },
+          select: this.selectPostForViewer(validCallerId),
+        });
+      } else {
+        storageKey = await this.fileStorage.save(file);
+        post = await this.prisma.post.create({
+          data: {
+            authorId: validCallerId,
+            content,
+            upload: {
+              create: {
+                userId: validCallerId,
+                storageKey,
+                mimeType: file.mimetype,
+                sizeBytes: file.size,
+                originalName: file.originalname || 'upload',
+              },
             },
           },
-        },
-        select: SAFE_POST_SELECT,
-      }));
-
+          select: this.selectPostForViewer(validCallerId),
+        });
+      }
+      return this.convertToSafePost(post);
     } catch (error) {
-      await this.cleanupStoredFile(storageKey, 'after database failure');
+      if (storageKey !== undefined)
+        await this.cleanupStoredFile(storageKey, 'after database failure');
       if (
         hasPrismaErrorCode(error, 'P2003') ||
         hasPrismaErrorCode(error, 'P2025')
@@ -130,6 +163,15 @@ export class PostsService {
 
       throw error;
     }
+  }
+  private selectPostForViewer(userId: number) {
+    return {
+      ...SAFE_POST_SELECT,
+      likes: {
+        where: { userId },
+        select: { id: true },
+      },
+    } as const;
   }
   private convertToSafePost(post: PostRow): SafePost {
     return {
@@ -142,12 +184,18 @@ export class PostsService {
         username: post.author.username,
         fullName: post.author.fullname,
         school: post.author.school,
+        profileImage: post.author.profileImage,
       },
-      upload: post.upload ? {
-        id: post.upload.id,
-        mimeType: post.upload.mimeType,
-        sizeBytes: post.upload.sizeBytes,
-      } : null,
+      upload: post.upload
+        ? {
+            id: post.upload.id,
+            mimeType: post.upload.mimeType,
+            sizeBytes: post.upload.sizeBytes,
+            storageKey: post.upload.storageKey,
+          }
+        : null,
+    likesCount: post._count.likes,
+    isLiked: post.likes.length > 0,
     };
   }
 
@@ -161,7 +209,7 @@ export class PostsService {
     await this.requireCallerExists(validCallerId);
     const post = await this.prisma.post.findUnique({
       where: { id: validPostId },
-      select: SAFE_POST_SELECT,
+      select: this.selectPostForViewer(validCallerId),
     });
     if (!post) {
       throw new NotFoundException('Post not found');
@@ -193,7 +241,7 @@ export class PostsService {
       where,
       orderBy: { id: 'desc' },
       take: POSTS_PAGE_SIZE + 1,
-      select: SAFE_POST_SELECT,
+      select: this.selectPostForViewer(validCallerId)
     });
 
     const hasMore = rows.length > POSTS_PAGE_SIZE;
@@ -216,7 +264,7 @@ export class PostsService {
 
     const existingPost = await this.prisma.post.findUnique({
       where: { id: validPostId },
-      select: { authorId: true },
+      select: { authorId: true, upload: { select: { id: true } } },
     });
     if (!existingPost) {
       throw new NotFoundException('Post not found');
@@ -224,13 +272,17 @@ export class PostsService {
     if (existingPost.authorId !== validCallerId) {
       throw new ForbiddenException('You can only update your own posts');
     }
-
+    if (existingPost.upload == null && dto.content === null) {
+      throw new BadRequestException('Post content cannot be null');
+    }
     try {
-      return this.convertToSafePost(await this.prisma.post.update({
-        where: { id: validPostId, authorId: validCallerId },
-        data: { content: dto.content },
-        select: SAFE_POST_SELECT,
-      }));
+      return this.convertToSafePost(
+        await this.prisma.post.update({
+          where: { id: validPostId, authorId: validCallerId },
+          data: { content: dto.content },
+          select: this.selectPostForViewer(validCallerId),
+        }),
+      );
     } catch (error) {
       this.rethrowPostMutationError(error);
     }
@@ -281,10 +333,7 @@ export class PostsService {
     }
   }
 
-  async likePost(
-    callerId: number | undefined,
-    postId: number,
-  ): Promise<void> {
+  async likePost(callerId: number | undefined, postId: number): Promise<void> {
     const validCallerId = this.requireCallerId(callerId);
     const validPostId = this.requirePostId(postId);
 
@@ -327,42 +376,6 @@ export class PostsService {
         postId: validPostId,
       },
     });
-  }
-
-  async getPostFile(
-    callerId: number | undefined,
-    postId: number,
-  ): Promise<PostFileResult> {
-    const validCallerId = this.requireCallerId(callerId);
-    const validPostId = this.requirePostId(postId);
-
-    await this.requireCallerExists(validCallerId);
-
-    const post = await this.prisma.post.findUnique({
-      where: { id: validPostId },
-      select: {
-        upload: {
-          select: {
-            storageKey: true,
-            mimeType: true,
-          },
-        },
-      },
-    });
-
-    if (!post) {
-      throw new NotFoundException('Post not found');
-    }
-    if (!post.upload) {
-      throw new NotFoundException('File not found');
-    }
-
-    const buffer = await this.fileStorage.read(post.upload.storageKey);
-
-    return {
-      buffer,
-      mimeType: post.upload.mimeType,
-    };
   }
 
   private rethrowPostMutationError(error: unknown): never {

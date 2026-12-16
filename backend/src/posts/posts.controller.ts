@@ -12,7 +12,6 @@ import {
   Put,
   Query,
   Req,
-  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -45,7 +44,7 @@ export class PostsController {
   createPost(
     @Req() req: Request,
     @Body() dto: CreatePostDto,
-    @UploadedFile(PostFileValidationPipe) file: PostUploadedFile,
+    @UploadedFile(PostFileValidationPipe) file: PostUploadedFile | undefined,
   ): Promise<CreatedPost> {
     return this.postsService.createPost(req.session?.userId, dto, file);
   }
@@ -112,29 +111,5 @@ export class PostsController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
     return this.postsService.unlikePost(req.session?.userId, id);
-  }
-
-  @Get(':id/file')
-  @UseGuards(SessionAuthGuard)
-  @Header('Cache-Control', 'no-store')
-  @Header('X-Content-Type-Options', 'nosniff')
-  async getPostFile(
-    @Req() req: Request,
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<StreamableFile> {
-    const { buffer, mimeType } = await this.postsService.getPostFile(
-      req.session?.userId,
-      id,
-    );
-    const disposition = mimeType.startsWith('image/')
-      ? 'inline'
-      : mimeType === 'application/pdf'
-        ? 'attachment; filename="post.pdf"'
-        : 'attachment';
-
-    return new StreamableFile(buffer, {
-      type: mimeType,
-      disposition,
-    });
   }
 }
