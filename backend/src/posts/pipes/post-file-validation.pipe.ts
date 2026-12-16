@@ -34,8 +34,13 @@ export class PostFileValidationPipe implements PipeTransform {
     overrideMimeType: true,
   });
 
-  async transform(file: PostUploadedFile | undefined): Promise<PostUploadedFile> {
-    if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
+  async transform(file: PostUploadedFile | undefined): Promise<PostUploadedFile | undefined> {
+    
+    if (!file) {
+      return undefined;
+    }
+
+    if (!Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
       throw new BadRequestException('File is required');
     }
 
