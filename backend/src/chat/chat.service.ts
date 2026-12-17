@@ -170,19 +170,25 @@ export class ChatService {
 		const users = await this.prisma.user.findMany({
 			where: { id: { in: partnerIds } },
 			select: {
-			id: true,
-			fullname: true,
-			username: true,
-			school: true,
+				id: true,
+				fullname: true,
+				username: true,
+				school: true,
+				profileImage: {
+					select: {
+						storageKey: true,
+					},
+				},
 			},
 		});
 
 		const summaries = users.map((user) => ({
 			user: {
-			id: user.id,
-			fullName: user.fullname,
-			username: user.username,
-			school: user.school,
+				id: user.id,
+				fullName: user.fullname,
+				username: user.username,
+				school: user.school,
+				profileImage: user.profileImage,
 			},
 			lastMessage: latestByUser.get(user.id) ?? null,
 		}));
