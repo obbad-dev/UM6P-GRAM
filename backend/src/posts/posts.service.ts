@@ -220,6 +220,7 @@ export class PostsService {
   async listPosts(
     callerId: number | undefined,
     beforeId?: number,
+    onlyMine: boolean = false,
   ): Promise<PostsListResult> {
     const validCallerId = this.requireCallerId(callerId);
 
@@ -231,11 +232,14 @@ export class PostsService {
 
     const where: {
       id?: { lt: number };
+      authorId?: number,
     } = {};
 
     if (beforeId !== undefined) {
       where.id = { lt: beforeId };
     }
+    if (onlyMine)
+      where.authorId = validCallerId;
 
     const rows = await this.prisma.post.findMany({
       where,

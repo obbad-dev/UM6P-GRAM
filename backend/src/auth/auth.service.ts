@@ -115,6 +115,12 @@ export class AuthService implements OnModuleInit {
             storageKey: true,
           },
         },
+        _count: {
+          select:{
+            friendsInitiated: true,
+            posts: true,
+          }
+        }
       },
     });
 
@@ -131,6 +137,8 @@ export class AuthService implements OnModuleInit {
       bio: user.bio,
       createdAt: user.createdAt,
       profileImage: user.profileImage,
+      friendsCount: user._count.friendsInitiated,
+      postsCount: user._count.posts,
     };
   }
 }
