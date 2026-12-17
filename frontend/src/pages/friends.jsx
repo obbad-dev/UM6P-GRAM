@@ -65,9 +65,11 @@ export default function Friends() {
   }
 
   function changeTab(tab) {
-    if (tab !== activeTab)
-      setDiscoveredPeople([])
+    if (tab === activeTab)
+      return
 
+    setDiscoveredPeople([])
+    setSearch('')
     setActiveTab(tab)
     setNotice('')
   }
@@ -76,7 +78,7 @@ export default function Friends() {
   const query = search.trim().toLowerCase()
 
   useEffect(() => {
-    if (activeTab !== 'discover' || !query)
+    if (activeTab !== 'discover')
       return
 
     let cancelled = false
@@ -105,7 +107,7 @@ export default function Friends() {
   }, [activeTab, query])
 
   const visiblePeople = activeTab === 'discover'
-    ? (query ? discoveredPeople : [])
+    ? discoveredPeople
     : people.filter(person =>
       person.username.toLowerCase().includes(query)
     )

@@ -164,7 +164,7 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
           </div>
         ) : (
           content && (
-            <p className="m-0 py-3 px-3.5 border rounded-lg bg-[#f8f9f8] text-[14px] whitespace-pre-wrap wrap-anywhere">
+            <p className="text-sm whitespace-pre-wrap wrap-anywhere">
               {content}
             </p>
           )
