@@ -2,40 +2,11 @@ import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import { Link, Outlet } from 'react-router-dom'
 import { Pencil } from 'lucide-react';
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import PostCard from '../components/PostCard';
 import campusPhoto from '../assets/campus-photo.jpg'
 import { AuthContext } from '../context/AuthContext';
 import { getInitials } from '../utils/getInitials'
-
-const initialPosts = [
-  {
-    id: 1,
-    author: 'Aya Benali',
-    initials: 'AB',
-    username: 'aya.benali',
-    location: 'UM6P · Rabat',
-    category: 'Campus life',
-    hoursAgo: 2,
-    image: campusPhoto,
-    imageAlt: 'UM6P campus buildings',
-    caption: 'A little reminder to look up on your way to class. Our campus never gets old. ☀️',
-    likes: 129,
-    liked: false,
-  },
-  {
-    id: 2,
-    author: 'Omar El Fassi',
-    initials: 'OE',
-    username: 'omar.elfassi',
-    location: 'Campus gardens',
-    category: 'Study',
-    hoursAgo: 4,
-    caption: 'The best study break? A little fresh air with good company.',
-    likes: 84,
-    liked: false,
-  },
-]
 
 export default function Profile() {
 
@@ -54,6 +25,14 @@ export default function Profile() {
       }
     }))
   }
+
+  useEffect(() => {
+    async function getUserPosts() {
+      
+    }
+
+    getUserPosts();
+  }, [])
 
   return (
     <>
@@ -92,8 +71,8 @@ export default function Profile() {
                 [&_strong]:font-semibold [&_strong]:text-[#252927] [&_span]:text-[13px]
                 [&_span]:font-normal [&_span]:text-[#747975]
               ">
-                <span><strong>{posts.length}</strong> posts</span>
-                <span><strong>3</strong> friends</span>
+                <span><strong>{user.postsCount}</strong> posts</span>
+                <span><strong>{user.friendsCount}</strong> friends</span>
               </div>
             </div>
           </section>
