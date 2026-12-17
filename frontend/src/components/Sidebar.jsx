@@ -9,7 +9,7 @@ import { logout } from '../api/auth'
 const menuItems = [
   { label: 'Feed', path: '/feed', icon: House },
   { label: 'Messages', path: '/messages', icon: MessageCircle },
-  { label: 'Friends', path: '/friends', icon: Users },
+  { label: 'Following', path: '/friends', icon: Users },
   { label: 'My profile', path: '/profile', icon: UserRound },
 ]
 

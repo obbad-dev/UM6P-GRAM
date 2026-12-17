@@ -44,7 +44,7 @@ export default function Friends() {
         current.filter(user => user.id !== person.id)
       )
 
-      setNotice('Friend added successfully')
+      setNotice('Now following')
     } catch (error) {
       setNotice(error.message)
     }
@@ -58,7 +58,7 @@ export default function Friends() {
         current.filter(user => user.id !== person.id)
       )
 
-      setNotice('Friend removed successfully')
+      setNotice('Unfollowed successfully')
     } catch (error) {
       setNotice(error.message)
     }
@@ -159,7 +159,7 @@ export default function Friends() {
               aria-pressed={activeTab === 'friends'}
               onClick={() => changeTab('friends')}
             >
-              My friends <span className="ml-1 py-0.5 px-1.5 rounded-[5px] bg-[#fff0e9] text-[#ae3f24] text-[12px]">{friendCount}</span>
+              Following <span className="ml-1 py-0.5 px-1.5 rounded-[5px] bg-[#fff0e9] text-[#ae3f24] text-[12px]">{friendCount}</span>
             </button>
 
             <button
@@ -194,7 +194,7 @@ export default function Friends() {
               {query
                 ? `No students match “${search.trim()}”.`
                 : activeTab === 'friends'
-                  ? 'Your friends list is empty. Open Discover people to add someone.'
+                  ? 'You are not following anyone yet. Open Discover people to follow someone.'
                   : 'Search for students by username.'}
             </p>
           )}

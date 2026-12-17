@@ -29,7 +29,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
                 list-none [&::-webkit-details-marker]:hidden hover:bg-[#f5f6f5]
               ">
                 <Check size={15} aria-hidden="true" />
-                Friends
+                Following
                 <ChevronDown size={13} aria-hidden="true" />
               </summary>
 
@@ -41,7 +41,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
                 "
                 onClick={() => onRemove(person)}
               >
-                Remove friend
+                Unfollow
               </button>
             </details>
 
@@ -67,7 +67,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
             onClick={() => onAdd(person)}
           >
             <UserPlus size={15} aria-hidden="true" />
-            Add friend
+            Follow
           </Button>
         )}
       </div>
