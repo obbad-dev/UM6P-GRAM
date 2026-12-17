@@ -1,37 +1,24 @@
+import { useState, useEffect } from 'react'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import PostCard from '../components/PostCard'
-import { useEffect } from 'react'
 import { getPosts } from '../api/posts'
 
-export default function Feed({ posts, setPosts }) {
+export default function Feed() {
+  const [posts, setPosts] = useState([])
 
   useEffect(() => {
-  async function loadPosts() {
-    try {
-      const data = await getPosts()
-      setPosts(data)
-    } catch (error) {
-      console.error(error)
+    async function loadPosts() {
+      try {
+        const data = await getPosts()
+        setPosts(data)
+      } catch (error) {
+        console.error(error)
+      }
     }
-  }
 
-  loadPosts()
-}, [setPosts])
-
-  function handleLike(id) {
-    setPosts((currentPosts) =>
-      currentPosts.map((post) => {
-        if (post.id !== id) return post
-
-        return {
-          ...post,
-          liked: !post.liked,
-          likes: post.likes + (post.liked ? -1 : 1),
-        }
-      })
-    )
-  }
+    loadPosts()
+  }, [])
 
   return (
     <>

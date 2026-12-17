@@ -20,12 +20,6 @@ export default function PageHeader({ title, subtitle, showCreatePost = true }) {
       </div>
 
       <div className="flex items-center gap-5 shrink-0">
-        <span className="
-          inline-flex items-center gap-1.5 text-[#747975] text-[9px] tracking-[1px] uppercase
-          before:content-[''] before:size-[5px] before:rounded-full before:bg-[#91aa95]
-          [@media(max-width:640px)]:hidden
-        ">Frontend demo</span>
-
         {showCreatePost && (
           <Button
             className="min-h-[42px]! py-2.5! px-[17px]! gap-2! text-[13px]!"

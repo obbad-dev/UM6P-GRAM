@@ -23,7 +23,7 @@ export default function CreatePost() {
     if (!file) return
 
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      setError('Please choose a JPG, PNG, or WebP photo.')
+      setError('Please choose a JPG or PNG photo.')
       event.target.value = ''
       return
     }

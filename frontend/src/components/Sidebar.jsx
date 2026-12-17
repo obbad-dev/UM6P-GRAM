@@ -2,6 +2,9 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { House, LogOut, MessageCircle, Plus, UserRound, Users } from 'lucide-react'
 import Brand from './Brand'
 import Button from './Button'
+import { useContext } from 'react'
+import { AuthContext } from '../context/AuthContext'
+import { logout } from '../api/auth'
 
 const menuItems = [
   { label: 'Feed', path: '/feed', icon: House },
@@ -10,10 +13,21 @@ const menuItems = [
   { label: 'My profile', path: '/profile', icon: UserRound },
 ]
 
-export default function Sidebar({ currentUser, hasUnreadMessages = false }) {
+export default function Sidebar({ hasUnreadMessages = false }) {
+  const { user, setUser } = useContext(AuthContext)
   const navigate = useNavigate()
-  const username = currentUser?.username?.trim()
-  const displayName = currentUser?.name?.trim() || username
+  const username = user?.username
+  const displayName = user?.fullName || username
+
+  async function handleLogout() {
+    try {
+      await logout()
+      setUser(null)
+      navigate('/login', { replace: true })
+    } catch (error) {
+      console.error(error)
+    }
+  }
 
   return (
     <aside className="
@@ -96,10 +110,14 @@ export default function Sidebar({ currentUser, hasUnreadMessages = false }) {
           </span>
         </Link>
 
-        <Link className="flex items-center gap-3 text-[#6e736f] text-[11px] no-underline" to="/login">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center gap-3 text-[#6e736f] text-[11px] cursor-pointer"
+        >
           <LogOut size={15} aria-hidden="true" />
-          Back to login
-        </Link>
+          Log out
+        </button>
       </footer>
     </aside>
   )

@@ -19,9 +19,6 @@ export default function Friends() {
 
         const friends = data.map(person => ({
           ...person,
-          name: person.fullName,
-          initials: person.fullName.slice(0, 2).toUpperCase(),
-          color: 'green',
           isFriend: true
         }))
 
@@ -68,18 +65,19 @@ export default function Friends() {
   }
 
   function changeTab(tab) {
+    if (tab !== activeTab)
+      setDiscoveredPeople([])
+
     setActiveTab(tab)
     setNotice('')
   }
 
-  const friendCount = people.filter((person) => person.isFriend).length
+  const friendCount = people.length
   const query = search.trim().toLowerCase()
 
   useEffect(() => {
-    if (activeTab !== 'discover' || !query) {
-      setDiscoveredPeople([])
+    if (activeTab !== 'discover' || !query)
       return
-    }
 
     let cancelled = false
 
@@ -89,9 +87,6 @@ export default function Friends() {
 
         const users = data.map(person => ({
           ...person,
-          name: person.fullName,
-          initials: person.fullName.slice(0, 2).toUpperCase(),
-          color: 'green',
           isFriend: false
         }))
 
@@ -107,12 +102,11 @@ export default function Friends() {
     return () => {
       cancelled = true
     }
-  }, [search, activeTab, query])
+  }, [activeTab, query])
 
   const visiblePeople = activeTab === 'discover'
-    ? discoveredPeople
+    ? (query ? discoveredPeople : [])
     : people.filter(person =>
-      person.isFriend &&
       person.username.toLowerCase().includes(query)
     )
   return (
@@ -148,6 +142,7 @@ export default function Friends() {
               maxLength={20}
               onChange={(event) => {
                 setSearch(event.target.value)
+                setDiscoveredPeople([])
                 setNotice('')
               }}
             />
