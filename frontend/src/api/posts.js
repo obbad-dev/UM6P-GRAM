@@ -69,3 +69,12 @@ export async function updatePost(id, content) {
 
   return await response.json()
 }
+
+export async function getPost(id) {
+  const response = await fetch(`/api/posts/${id}`)
+
+  if (!response.ok)
+    throw new Error('Failed to get post')
+
+  return await response.json()
+}

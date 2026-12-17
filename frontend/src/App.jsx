@@ -11,7 +11,7 @@ import Register from './pages/register'
 import Feed from './pages/feed'
 import Profile from './pages/profile'
 import Friends from './pages/friends'
-import CreatePost from './pages/CreatePost'
+import CreatePost from './pages/createPost'
 import Messages from './pages/messages'
 
 function App() {

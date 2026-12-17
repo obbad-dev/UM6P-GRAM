@@ -1,10 +1,11 @@
 import { Heart, Ellipsis, Pencil, Trash2 } from 'lucide-react'
-import { likePost, unlikePost, deletePost, updatePost } from '../api/posts'
+import { likePost, unlikePost, deletePost, updatePost, getPost } from '../api/posts'
 import { useState, useContext } from 'react'
 import { AuthContext } from '../context/AuthContext'
 
 export default function PostCard({ post, onLike, onDelete, onUpdate }) {
-  const [liked, setLiked] = useState(false)
+  const liked = post.isLiked ?? post.liked ?? false
+  const likesCount = post.likesCount ?? post.likes ?? 0
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState('')
 
@@ -28,8 +29,9 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
         await unlikePost(post.id)
       else
         await likePost(post.id)
+      const updatedPost = await getPost(post.id)
 
-      setLiked(!liked)
+      onUpdate(updatedPost)
     } catch (error) {
       console.error(error)
     }
@@ -168,18 +170,28 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
           )
         )}
 
+        {post.upload && (
+          <img
+            src={`/media/${post.upload.storageKey}`}
+            alt="Post image"
+            className="w-full max-h-[500px] object-contain rounded-lg"
+          />
+        )}
+
         <button
           type="button"
           onClick={handleLike}
-          className="text-[#b84a2d] self-start cursor-pointer"
+          className="flex items-center gap-2 text-[#b84a2d] self-start cursor-pointer"
           aria-label="Toggle like"
-          aria-pressed={onLike ? post.liked : liked}
+          aria-pressed={liked}
         >
           <Heart
             size={20}
-            fill={(onLike ? post.liked : liked) ? 'currentColor' : 'none'}
+            fill={liked ? 'currentColor' : 'none'}
           />
+          <span>{likesCount}</span>
         </button>
+
 
       </div>
 
