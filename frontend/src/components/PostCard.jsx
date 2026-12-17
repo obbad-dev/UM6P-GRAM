@@ -1,61 +1,188 @@
-import { Heart, MapPin } from 'lucide-react'
+import { Heart, Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { likePost, unlikePost, deletePost, updatePost } from '../api/posts'
+import { useState, useContext } from 'react'
+import { AuthContext } from '../context/AuthContext'
 
-export default function PostCard({ post, onLike }) {
+export default function PostCard({ post, onLike, onDelete, onUpdate }) {
+  const [liked, setLiked] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState('')
+
+  const { user } = useContext(AuthContext)
+
+  const authorName = typeof post.author === 'string'
+    ? post.author
+    : post.author?.fullName || 'Unknown'
+
+  const content = post.content ?? post.caption
+  const isOwner = user != null && user.id === post.author?.id
+
+  async function handleLike() {
+    if (onLike) {
+      onLike(post.id)
+      return
+    }
+
+    try {
+      if (liked)
+        await unlikePost(post.id)
+      else
+        await likePost(post.id)
+
+      setLiked(!liked)
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm('Are you sure you want to delete this post?'))
+      return
+
+    try {
+      await deletePost(post.id)
+      onDelete(post.id)
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
+  async function handleUpdate() {
+    if (!editContent.trim())
+      return
+
+    try {
+      const updatedPost = await updatePost(
+        post.id,
+        editContent.trim()
+      )
+
+      onUpdate(updatedPost)
+      setIsEditing(false)
+    } catch (error) {
+      alert(error.message)
+    }
+  }
+
   return (
-    <article className="overflow-hidden border border-[#e5e7e6] rounded-xl bg-white">
+    <article className="border border-[#e5e7e6] rounded-xl bg-white">
+
       <header className="flex items-center gap-2 py-3.5 px-4 text-[13px]">
-        <span className="
-          grid flex-[0_0_36px] h-9 place-items-center rounded-full bg-[#e1ebe4] text-[#365445]
-          font-semibold
-        " aria-hidden="true">
-          {post.initials}
+
+        <span className="grid flex-[0_0_36px] h-9 place-items-center rounded-full bg-[#e1ebe4] text-[#365445] font-semibold">
+          {authorName.slice(0, 2).toUpperCase()}
         </span>
 
-        <div className="
-          flex-1 [&_small]:text-[#656b67] [&_small]:text-[11px] [&_p]:text-[#656b67] [&_p]:text-[11px]
-          [&_p]:flex [&_p]:items-center [&_p]:gap-[3px] [&_p]:mt-1 [&_p]:mb-0
-        ">
-          <strong>{post.author}</strong>
-          <small> · {post.hoursAgo} hours ago</small>
-          <p>
-            <MapPin size={12} aria-hidden="true" />
-            {post.location}
-          </p>
+        <div className="flex-1">
+          <strong>{authorName}</strong>
+
+          <small className="text-[#656b67] text-[11px]">
+            {' · '}{post.createdAt
+              ? new Date(post.createdAt).toLocaleDateString()
+              : `${post.hoursAgo}h ago`}
+          </small>
         </div>
 
-        <span className="text-[#656b67] text-[11px] py-1 px-[7px] border border-[#e5e7e6] rounded-md">{post.category}</span>
+        <span className="text-[#656b67] text-[11px] py-1 px-2 border rounded-md">
+          {post.author?.school || 'UM6P'}
+        </span>
+
+        {isOwner && onDelete && onUpdate && (
+          <details className="relative">
+
+            <summary
+              className="list-none cursor-pointer p-1 rounded-md hover:bg-gray-100"
+              aria-label="Post options"
+            >
+              <Ellipsis size={20} />
+            </summary>
+
+            <div className="absolute right-0 top-full z-10 w-36 bg-white border border-gray-200 rounded-lg shadow-md">
+
+              <button
+                type="button"
+                onClick={(event) => {
+                  setEditContent(post.content || '')
+                  setIsEditing(true)
+                  event.currentTarget.closest('details')?.removeAttribute('open')
+                }}
+                className="flex items-center gap-2 w-full p-3 hover:bg-gray-100 cursor-pointer"
+              >
+                <Pencil size={15} />
+                Edit post
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="flex items-center gap-2 w-full p-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+              >
+                <Trash2 size={15} />
+                Delete post
+              </button>
+
+            </div>
+          </details>
+        )}
+
       </header>
 
-      {post.image && (
-        <img className="block w-full aspect-[14/9] object-cover" src={post.image} alt={post.imageAlt} />
-      )}
-
       <div className="flex flex-col gap-2.5 py-3.5 px-4 text-[13px]">
-        {post.caption?.trim() && (
-          <p className="
-            m-0 py-3 px-3.5 border border-[#dedfdd] rounded-lg bg-[#f8f9f8] text-[#252927] text-[14px]
-            leading-[1.6] whitespace-pre-wrap wrap-anywhere
-          ">{post.caption}</p>
+
+        {isEditing ? (
+          <div className="flex flex-col gap-3">
+
+            <textarea
+              className="w-full p-3 border border-gray-300 rounded-lg"
+              rows={4}
+              value={editContent}
+              onChange={(event) => setEditContent(event.target.value)}
+            />
+
+            <div className="flex justify-end gap-2">
+
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="px-4 py-2 border border-gray-300 rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleUpdate}
+                disabled={!editContent.trim()}
+                className="px-4 py-2 bg-[#ed5b35] text-white rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Save
+              </button>
+
+            </div>
+          </div>
+        ) : (
+          content && (
+            <p className="m-0 py-3 px-3.5 border rounded-lg bg-[#f8f9f8] text-[14px] whitespace-pre-wrap wrap-anywhere">
+              {content}
+            </p>
+          )
         )}
 
         <button
           type="button"
-          className="
-            flex items-center gap-2 min-h-9 px-1 py-0 border-0 bg-transparent text-[#b84a2d]
-            [font:inherit] cursor-pointer self-start
-          "
-          aria-label={`Like post by ${post.author}`}
-          aria-pressed={post.liked}
-          onClick={() => onLike(post.id)}
+          onClick={handleLike}
+          className="text-[#b84a2d] self-start cursor-pointer"
+          aria-label="Toggle like"
+          aria-pressed={onLike ? post.liked : liked}
         >
           <Heart
             size={20}
-            fill={post.liked ? 'currentColor' : 'none'}
-            aria-hidden="true"
+            fill={(onLike ? post.liked : liked) ? 'currentColor' : 'none'}
           />
-          {post.likes}
         </button>
+
       </div>
+
     </article>
   )
 }

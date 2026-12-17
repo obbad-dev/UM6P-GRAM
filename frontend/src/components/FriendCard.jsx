@@ -2,14 +2,6 @@ import { Check, ChevronDown, MessageCircle, UserPlus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Button from './Button'
 
-const avatarColors = {
-  green: 'bg-[#dfe8e2] text-[#4f695b]',
-  purple: 'bg-[#ebe5f4] text-[#73628b]',
-  pink: 'bg-[#f4e1e7] text-[#91596b]',
-  blue: 'bg-[#dcebf1] text-[#416577]',
-  peach: 'bg-[#f8e5d8] text-[#8a5d41]',
-}
-
 export default function FriendCard({ person, onAdd, onRemove }) {
   return (
     <article className="
@@ -17,13 +9,13 @@ export default function FriendCard({ person, onAdd, onRemove }) {
       [&_h3]:mt-3.5 [&_h3]:mb-[5px] [&_h3]:text-[16px]
     ">
       <span
-        className={`grid size-[66px] place-items-center rounded-full text-[20px] font-semibold ${avatarColors[person.color] ?? ''}`}
+        className="grid size-[66px] place-items-center rounded-full text-[20px] font-semibold bg-[#dfe8e2] text-[#4f695b]"
         aria-hidden="true"
       >
-        {person.initials}
+        {person.fullName.slice(0, 2).toUpperCase()}
       </span>
 
-      <h3>{person.name}</h3>
+      <h3>{person.fullName}</h3>
       <p className="m-0 text-[#69716c] text-[13px]">@{person.username}</p>
       <p className="my-4 text-[#69716c] text-[13px]">{person.school}</p>
 
@@ -37,7 +29,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
                 list-none [&::-webkit-details-marker]:hidden hover:bg-[#f5f6f5]
               ">
                 <Check size={15} aria-hidden="true" />
-                Friends
+                Following
                 <ChevronDown size={13} aria-hidden="true" />
               </summary>
 
@@ -49,7 +41,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
                 "
                 onClick={() => onRemove(person)}
               >
-                Remove friend
+                Unfollow
               </button>
             </details>
 
@@ -59,8 +51,8 @@ export default function FriendCard({ person, onAdd, onRemove }) {
                 hover:bg-[#f5f6f5]
               "
               to={`/messages?with=${encodeURIComponent(person.username)}`}
-              aria-label={`Message ${person.name}`}
-              title={`Message ${person.name}`}
+              aria-label={`Message ${person.fullName}`}
+              title={`Message ${person.fullName}`}
             >
               <MessageCircle size={18} aria-hidden="true" />
             </Link>
@@ -75,7 +67,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
             onClick={() => onAdd(person)}
           >
             <UserPlus size={15} aria-hidden="true" />
-            Add friend
+            Follow
           </Button>
         )}
       </div>

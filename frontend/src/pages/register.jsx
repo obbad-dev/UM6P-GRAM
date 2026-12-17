@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import Button from '../components/Button'
+import { Link, useNavigate } from 'react-router-dom'
 import Input from '../components/Input'
 
 const schools = [
@@ -23,6 +23,7 @@ function Register() {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const navigate = useNavigate()
 
   async function handleRegister(event) {
     event.preventDefault()
@@ -39,8 +40,7 @@ function Register() {
       })
 
       if (response.status === 201) {
-        setPassword('')
-        setMessage('Account created! You can now log in.')
+        navigate('/login', { replace: true })
         return
       }
 

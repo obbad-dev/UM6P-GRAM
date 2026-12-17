@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import Button from '../components/Button'
+import { createPost } from '../api/posts'
 
-export default function CreatePost({ onPublish }) {
+export default function CreatePost() {
   const [text, setText] = useState('')
   const [image, setImage] = useState('')
   const [isReading, setIsReading] = useState(false)
@@ -21,8 +22,8 @@ export default function CreatePost({ onPublish }) {
 
     if (!file) return
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setError('Please choose a JPG, PNG, or WebP photo.')
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setError('Please choose a JPG or PNG photo.')
       event.target.value = ''
       return
     }
@@ -45,14 +46,21 @@ export default function CreatePost({ onPublish }) {
     fileInput.current.value = ''
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
-    const caption = text.trim()
-    if (isReading || (!caption && !image)) return
+    const content = text.trim()
+    const file = fileInput.current.files[0]
 
-    onPublish(caption, image)
-    navigate('/feed')
+    if (isReading || (!content && !file))
+      return
+
+    try {
+      await createPost(content, file)
+      navigate('/feed')
+    } catch (error) {
+      setError(error.message)
+    }
   }
 
   return (
@@ -85,7 +93,7 @@ export default function CreatePost({ onPublish }) {
               ref={fileInput}
               id="post-photo"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png"
               onChange={handlePhotoChange}
               disabled={isReading}
             />
