@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useContext } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import Button from '../components/Button'
 import { createPost } from '../api/posts'
+import { AuthContext } from '../context/AuthContext'
 
 export default function CreatePost() {
   const [text, setText] = useState('')
@@ -13,6 +14,8 @@ export default function CreatePost() {
 
   const fileInput = useRef(null)
   const navigate = useNavigate()
+
+  const { setUser } = useContext(AuthContext)
 
   function handlePhotoChange(event) {
     const file = event.target.files[0]
@@ -57,6 +60,12 @@ export default function CreatePost() {
 
     try {
       await createPost(content, file)
+
+      setUser(current => ({
+        ...current,
+        postsCount: current.postsCount + 1
+      }))
+
       navigate('/feed')
     } catch (error) {
       setError(error.message)

@@ -8,6 +8,8 @@ import campusPhoto from '../assets/campus-photo.jpg'
 import { AuthContext } from '../context/AuthContext';
 import { getInitials } from '../utils/getInitials'
 
+const initialPosts = []
+
 export default function Profile() {
 
   const [posts, setPosts] = useState(initialPosts);
@@ -28,7 +30,20 @@ export default function Profile() {
 
   useEffect(() => {
     async function getUserPosts() {
-      
+      try {
+        const response = await fetch("/api/posts/me");
+
+        if (!response.ok)
+          throw new Error(`Couldn't fetch posts ${response.status}`);
+
+        const data = await response.json()
+
+        setPosts(data.items.slice(0, 3))
+      }
+      catch (error) {
+
+      }
+
     }
 
     getUserPosts();

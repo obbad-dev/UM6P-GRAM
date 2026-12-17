@@ -8,7 +8,7 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState('')
 
-  const { user } = useContext(AuthContext)
+  const { user, setUser } = useContext(AuthContext)
 
   const authorName = typeof post.author === 'string'
     ? post.author
@@ -41,6 +41,12 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
 
     try {
       await deletePost(post.id)
+
+      setUser(current => ({
+        ...current,
+        postsCount: current.postsCount - 1
+      }))
+
       onDelete(post.id)
     } catch (error) {
       alert(error.message)

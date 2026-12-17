@@ -1,9 +1,10 @@
 import { Search } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useContext } from 'react'
 import PageHeader from '../components/PageHeader'
 import { getFriends, searchUsers, addFriend, removeFriend } from '../api/friends'
 import ContentLayout from '../components/ContentLayout'
 import FriendCard from '../components/FriendCard'
+import { AuthContext } from '../context/AuthContext'
 
 export default function Friends() {
   const [people, setPeople] = useState([])
@@ -11,6 +12,8 @@ export default function Friends() {
   const [activeTab, setActiveTab] = useState('friends')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
+
+  const { user, setUser } = useContext(AuthContext)
 
   useEffect(() => {
     async function loadFriends() {
@@ -44,6 +47,11 @@ export default function Friends() {
         current.filter(user => user.id !== person.id)
       )
 
+      setUser((current) => ({
+        ...current,
+        friendsCount: current.friendsCount + 1
+      }))
+
       setNotice('Now following')
     } catch (error) {
       setNotice(error.message)
@@ -57,6 +65,11 @@ export default function Friends() {
       setPeople(current =>
         current.filter(user => user.id !== person.id)
       )
+
+      setUser(current => ({
+        ...current,
+        friendsCount: current.friendsCount - 1
+      }))
 
       setNotice('Unfollowed successfully')
     } catch (error) {
@@ -72,7 +85,7 @@ export default function Friends() {
     setNotice('')
   }
 
-  const friendCount = people.length
+  const friendCount = user.friendsCount
   const query = search.trim().toLowerCase()
 
   useEffect(() => {
