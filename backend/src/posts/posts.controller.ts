@@ -58,7 +58,16 @@ export class PostsController {
   ): Promise<PostsListResult> {
     return this.postsService.listPosts(req.session?.userId, query.beforeId);
   }
-
+  @Get('me')
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  getMyPosts(@Req() req: Request, @Query() query: ListPostsQueryDto) {
+    return this.postsService.listPosts(
+      req.session?.userId,
+      query.beforeId,
+      true,
+    );
+  }
   @Get(':id')
   @UseGuards(SessionAuthGuard)
   @Header('Cache-Control', 'no-store')

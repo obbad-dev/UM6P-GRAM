@@ -47,7 +47,7 @@ export class PostFileStorageService {
     const storageKey = `${crypto.randomUUID()}${extension}`;
     const targetPath = path.join(this.storageDir, storageKey);
 
-    const handle = await open(targetPath, 'wx', 0o600);
+    const handle = await open(targetPath, 'wx', 0o644);
     
     let isClosed: boolean = false;
     try {                                                                                                                                                                 
