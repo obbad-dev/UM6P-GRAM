@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import './Input.css'
 
 function Input({
   label,
   id,
   type = 'text',
+  className = '',
   ...props
 }) {
   const [showPassword, setShowPassword] = useState(false)
@@ -12,13 +12,13 @@ function Input({
   const isPassword = type === 'password'
 
   return (
-    <div className="input-group">
+    <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-[#242830]">
 
       <label htmlFor={id}>
         {label}
       </label>
 
-      <div className="input-wrapper">
+      <div className="relative">
 
         <input
           id={id}
@@ -27,14 +27,17 @@ function Input({
               ? 'text'
               : type
           }
-          className={isPassword ? 'password-input' : ''}
+          className={`w-full h-[49px] py-0 pl-[15px] border border-[#dedede] rounded-lg bg-white text-[#242830] [font-family:inherit] text-[14px] outline-none transition-[border-color] duration-200 ease-[ease] focus:border-[#ed5b35] placeholder:text-[#a0a0a0] ${isPassword ? 'pr-[45px]' : 'pr-[15px]'} ${className}`}
           {...props}
         />
 
         {isPassword && (
           <button
             type="button"
-            className="password-toggle"
+            className="
+              absolute right-3.5 top-1/2 -translate-y-1/2 bg-transparent border-none p-0 text-[#929292]
+              cursor-pointer flex items-center
+            "
             aria-label={
               showPassword
                 ? 'Hide password'
@@ -47,7 +50,7 @@ function Input({
               height="18"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="currentColor"el
+              stroke="currentColor"
               strokeWidth="1.7"
             >
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />

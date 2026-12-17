@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import Button from '../components/Button'
-import './create-post.css'
+import { createPost } from '../api/posts'
 
-export default function CreatePost({ onPublish }) {
+export default function CreatePost() {
   const [text, setText] = useState('')
   const [image, setImage] = useState('')
   const [isReading, setIsReading] = useState(false)
@@ -22,8 +22,8 @@ export default function CreatePost({ onPublish }) {
 
     if (!file) return
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setError('Please choose a JPG, PNG, or WebP photo.')
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      setError('Please choose a JPG or PNG photo.')
       event.target.value = ''
       return
     }
@@ -46,25 +46,35 @@ export default function CreatePost({ onPublish }) {
     fileInput.current.value = ''
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
-    const caption = text.trim()
-    if (isReading || (!caption && !image)) return
+    const content = text.trim()
+    const file = fileInput.current.files[0]
 
-    onPublish(caption, image)
-    navigate('/feed')
+    if (isReading || (!content && !file))
+      return
+
+    try {
+      await createPost(content, file)
+      navigate('/feed')
+    } catch (error) {
+      setError(error.message)
+    }
   }
 
   return (
     <>
       <PageHeader title="Create a post" showCreatePost={false} />
 
-      <div className="create-post-page">
+      <div className="post-page">
         <ContentLayout>
-          <form className="create-post-form" onSubmit={handleSubmit}>
+          <form className="
+            grid gap-4 w-full max-w-[820px] min-w-0 m-0 p-6 bg-white border border-[#e5e7e6] rounded-xl
+            [&_label]:font-semibold
+          " onSubmit={handleSubmit}>
             <label htmlFor="post-text">What’s happening on campus?</label>
-            <textarea
+            <textarea className="w-full p-3 border border-[#d5d9d6] rounded-lg [font:inherit] resize-y"
               id="post-text"
               rows={5}
               placeholder="Share something with your campus..."
@@ -74,10 +84,16 @@ export default function CreatePost({ onPublish }) {
 
             <label htmlFor="post-photo">Add a photo</label>
             <input
+              className="
+                file:mr-3 file:py-2.5 file:px-4 file:border file:border-[#edc4b6] file:rounded-lg
+                file:bg-[#fff0e9] file:text-[#a33d24] file:[font:inherit] file:font-semibold
+                file:cursor-pointer enabled:file:hover:bg-[#ffe2d5]
+                focus-visible:[outline:2px_solid_#bc4627] focus-visible:outline-offset-[3px]
+              "
               ref={fileInput}
               id="post-photo"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png"
               onChange={handlePhotoChange}
               disabled={isReading}
             />
@@ -86,7 +102,10 @@ export default function CreatePost({ onPublish }) {
             {error && <p role="alert">{error}</p>}
 
             {image && (
-              <div className="create-post-preview">
+              <div className="
+                grid justify-items-start gap-2.5 [&_img]:block [&_img]:w-full [&_img]:max-h-[360px]
+                [&_img]:object-contain [&_img]:bg-[#f7f8f7] [&_img]:rounded-[10px]
+              ">
                 <img src={image} alt="Selected photo preview" />
                 <Button type="button" variant="secondary" onClick={removePhoto}>
                   Remove photo
@@ -94,7 +113,7 @@ export default function CreatePost({ onPublish }) {
               </div>
             )}
 
-            <div className="create-post-actions">
+            <div className="flex justify-end gap-2.5">
               <Button
                 type="button"
                 variant="secondary"

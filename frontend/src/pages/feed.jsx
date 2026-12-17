@@ -1,25 +1,38 @@
+import { useState, useEffect } from 'react'
 import PageHeader from '../components/PageHeader'
 import ContentLayout from '../components/ContentLayout'
 import PostCard from '../components/PostCard'
-import './feed.css'
+import { getPosts } from '../api/posts'
 
-export default function Feed({ posts, setPosts }) {
+export default function Feed() {
+  const [posts, setPosts] = useState([])
 
-  function handleLike(id) {
-    setPosts((currentPosts) =>
-      currentPosts.map((post) => {
-        if (post.id !== id) return post
+  useEffect(() => {
+    async function loadPosts() {
+      try {
+        const data = await getPosts()
+        setPosts(data)
+      } catch (error) {
+        console.error(error)
+      }
+    }
 
-        return {
-          ...post,
-          liked: !post.liked,
-          likes: post.likes + (post.liked ? -1 : 1),
-        }
-      })
+    loadPosts()
+  }, [])
+
+  function handleDelete(id) {
+    setPosts(currentPosts =>
+      currentPosts.filter(post => post.id !== id)
     )
   }
 
- const sortedPosts = [...posts].sort((a, b) => a.hoursAgo - b.hoursAgo)
+  function handleUpdate(updatedPost) {
+    setPosts(currentPosts =>
+      currentPosts.map(post =>
+        post.id === updatedPost.id ? updatedPost : post
+      )
+    )
+  }
 
   return (
     <>
@@ -28,16 +41,24 @@ export default function Feed({ posts, setPosts }) {
         subtitle="A little of everything, from everyone."
       />
 
-      <ContentLayout className="feed-container">
-        <section className="feed-column" aria-label="Campus posts">
-          <div className="feed-heading">
+      <ContentLayout>
+        <section className="grid gap-[18px] w-full max-w-[820px] text-[#252927]" aria-label="Campus posts">
+          <div className="
+            flex items-center gap-2 justify-between pb-3.5 border-b border-[#e5e7e6] [&_h2]:m-0
+            [&_h2]:text-[16px]
+          ">
             <h2>Around UM6P</h2>
           </div>
-          {sortedPosts.map((post) => (
-            <PostCard key={post.id} post={post} onLike={handleLike} />
+          {posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              onDelete={handleDelete}
+              onUpdate={handleUpdate}
+            />
           ))}
 
-          {sortedPosts.length === 0 && <p role="status">No posts yet.</p>}
+          {posts.length === 0 && <p role="status">No posts yet.</p>}
         </section>
       </ContentLayout>
     </>

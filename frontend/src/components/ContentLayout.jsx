@@ -1,16 +1,13 @@
-import './ContentLayout.css';
-import RightSidebar from './RightSidebar';
+import RightSidebar from './RightSidebar'
 
 function ContentLayout({ children }) {
-	return (
-		<div className="content-layout">
-			<div className="content-layout-main">
-				{children}
-			</div>
+  return (
+    <div className="flex items-start max-w-[1300px] my-[30px] mx-auto px-[30px] gap-8 box-border">
+      <div className="flex flex-1 justify-center min-w-0">{children}</div>
 
-			<RightSidebar />
-		</div>
-	);
+      <RightSidebar />
+    </div>
+  )
 }
 
-export default ContentLayout;
+export default ContentLayout

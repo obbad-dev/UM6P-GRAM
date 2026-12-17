@@ -4,7 +4,6 @@ import ChatPanel from '../components/ChatPanel'
 import { useState, useEffect, useContext, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext'
 import { io } from 'socket.io-client'
-import './messages.css'
 
 const emptyMessages = [];
 
@@ -51,17 +50,6 @@ export default function Messages() {
 					...current,
 					messages: [...current.messages, message]
 				}
-			})
-			setConversations(current => {
-				return (current.map((convo) => {
-					if (convo.user.id !== message.senderId)
-						return convo
-					return {
-						...convo,
-						lastMessage: message
-					}
-
-				}))
 			})
 
 			setRefreshConversation(current => current + 1);
@@ -188,14 +176,6 @@ export default function Messages() {
 			}
 		})
 
-		setConversations((current) => {
-			return current.map(convo => {
-				if (convo.user.id === receiverId)
-					return { ...convo, lastMessage: message }
-				return convo
-			})
-		})
-
 		setRefreshConversation(current => current + 1)
 
 	}
@@ -208,10 +188,12 @@ export default function Messages() {
 			/>
 
 			{error && (
-				<p className="messages-error">{error}</p>
+				<p className="text-red-700 bg-red-50 border border-red-200 rounded-lg py-2.5 px-3.5 mx-4 my-2.5 text-[13px]">
+					{error}
+				</p>
 			)}
 
-			<div className="messages-container">
+			<div className="flex h-[75vh] max-w-[1400px] mx-auto my-[30px] bg-white border border-[#e5e7e6] rounded-xl overflow-hidden">
 				<ConversationList
 					conversations={conversations}
 					selectedId={selectedId}
@@ -226,7 +208,7 @@ export default function Messages() {
 						onSend={handleSend}
 					/>
 				}
-			</div>
+			</div >
 		</>
 	)
 }

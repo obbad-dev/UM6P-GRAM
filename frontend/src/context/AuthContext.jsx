@@ -1,6 +1,7 @@
-import {createContext, useState, useEffect} from 'react';
+import { createContext, useState, useEffect } from 'react'
 
-export const AuthContext = createContext(null);
+// oxlint-disable-next-line react/only-export-components
+export const AuthContext = createContext(null)
 
 
 function AuthProvider({children})
