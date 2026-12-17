@@ -20,6 +20,20 @@ export default function Feed() {
     loadPosts()
   }, [])
 
+  function handleDelete(id) {
+    setPosts(currentPosts =>
+      currentPosts.filter(post => post.id !== id)
+    )
+  }
+
+  function handleUpdate(updatedPost) {
+    setPosts(currentPosts =>
+      currentPosts.map(post =>
+        post.id === updatedPost.id ? updatedPost : post
+      )
+    )
+  }
+
   return (
     <>
       <PageHeader
@@ -36,7 +50,12 @@ export default function Feed() {
             <h2>Around UM6P</h2>
           </div>
           {posts.map((post) => (
-            <PostCard key={post.id} post={post} />
+            <PostCard
+              key={post.id}
+              post={post}
+              onDelete={handleDelete}
+              onUpdate={handleUpdate}
+            />
           ))}
 
           {posts.length === 0 && <p role="status">No posts yet.</p>}

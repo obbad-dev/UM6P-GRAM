@@ -45,3 +45,27 @@ export async function unlikePost(id) {
   if (!response.ok)
     throw new Error('Failed to unlike post')
 }
+
+export async function deletePost(id) {
+  const response = await fetch(`/api/posts/${id}`, {
+    method: 'DELETE'
+  })
+
+  if (!response.ok)
+    throw new Error('Failed to delete post')
+}
+
+export async function updatePost(id, content) {
+  const response = await fetch(`/api/posts/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ content })
+  })
+
+  if (!response.ok)
+    throw new Error('Failed to update post')
+
+  return await response.json()
+}
