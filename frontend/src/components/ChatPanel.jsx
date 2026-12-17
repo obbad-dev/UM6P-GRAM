@@ -1,43 +1,58 @@
 import { useState, useRef, useEffect } from 'react'
 import { ChevronRight, Send } from 'lucide-react'
 import MessageBubble from './MessageBubble'
+import { getInitials } from '../utils/getInitials'
 import './ChatPanel.css'
 
-export default function ChatPanel({ conversation, onSend }) {
+export default function ChatPanel({ participant, messages, onSend }) {
   const [draft, setDraft] = useState('')
   const messagesRef = useRef(null)
+
+  const [error, setError] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     const container = messagesRef.current
 
     container.scrollTop = container.scrollHeight
-  }, [conversation.messages])
+  }, [messages])
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const text = draft.trim()
 
-    if (!text)
+    if (!text || isSending)
       return
 
-    onSend(text)
-    setDraft('')
+    setIsSending(true);
+    setError('');
+
+    try {
+      await onSend(text)
+      setDraft('')
+    }
+    catch (error) {
+      setError(error.message);
+    }
+    finally {
+      setIsSending(false)
+    }
   }
 
   return (
-    <section className={`chat-panel ${conversation.color}`}>
+    <section className={`chat-panel peach`}>
 
       <header className="chat-header">
         <span className="chat-avatar">
-          {conversation.initials}
+          {getInitials(participant.fullName)}
         </span>
 
         <div className="chat-user">
-          <h2>{conversation.name}</h2>
+          <h2>{participant.fullName}</h2>
 
           <p>
-            @{conversation.username} · {conversation.school}
+            @{participant.username} · {participant.school}
           </p>
         </div>
 
@@ -53,15 +68,20 @@ export default function ChatPanel({ conversation, onSend }) {
 
       <div className="chat-messages" ref={messagesRef}>
 
-        {conversation.messages.map(message => (
+        {messages.map(message => (
           <MessageBubble
             key={message.id}
             message={message}
-            initials={conversation.initials}
+            otherId={participant.id}
+            initials={getInitials(participant.fullName)}
           />
         ))}
 
       </div>
+
+      {error && (
+        <p className="messages-error">{error}</p>
+      )}
 
       <form className="chat-composer" onSubmit={handleSubmit}>
         <input
@@ -69,12 +89,13 @@ export default function ChatPanel({ conversation, onSend }) {
           placeholder="Write a message..."
           value={draft}
           onChange={event => setDraft(event.target.value)}
+          disabled={isSending}
         />
 
         <button
           type="submit"
           className="chat-send"
-          disabled={!draft.trim()}
+          disabled={!draft.trim() || isSending}
         >
           <Send size={19} />
         </button>

@@ -1,7 +1,8 @@
 import './MessageBubble.css'
 
-export default function MessageBubble({ message, initials }) {
-  const isMine = message.sender === 'me'
+export default function MessageBubble({ message, initials, otherId }) {
+  console.log('other: ', otherId)
+  const isMine = message.senderId !== otherId;
 
   return (
     <div className={`message-row ${isMine ? 'outgoing' : 'incoming'}`}>
@@ -13,7 +14,7 @@ export default function MessageBubble({ message, initials }) {
       )}
 
       <p className="message-bubble">
-        {message.text}
+        {message.content}
       </p>
 
     </div>
