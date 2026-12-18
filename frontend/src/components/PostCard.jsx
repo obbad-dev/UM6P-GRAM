@@ -2,6 +2,7 @@ import { Heart, Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { likePost, unlikePost, deletePost, updatePost } from '../api/posts'
 import { useState, useContext } from 'react'
 import { AuthContext } from '../context/AuthContext'
+import Avatar from './Avatar'
 
 export default function PostCard({ post, onLike, onDelete, onUpdate }) {
   const [liked, setLiked] = useState(false)
@@ -75,9 +76,10 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
 
       <header className="flex items-center gap-2 py-3.5 px-4 text-[13px]">
 
-        <span className="grid flex-[0_0_36px] h-9 place-items-center rounded-full bg-[#e1ebe4] text-[#365445] font-semibold">
-          {authorName.slice(0, 2).toUpperCase()}
-        </span>
+        <Avatar
+          user={isOwner ? user : post.author}
+          className="size-9 bg-[#e1ebe4] text-[#365445] font-semibold"
+        />
 
         <div className="flex-1">
           <strong>{authorName}</strong>

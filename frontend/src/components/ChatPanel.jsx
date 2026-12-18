@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { ChevronRight, Send } from 'lucide-react'
 import MessageBubble from './MessageBubble'
-import { getInitials } from '../utils/getInitials'
 import { chatAvatar } from './chatAvatar'
+import Avatar from './Avatar'
 
 export default function ChatPanel({ participant, messages, onSend }) {
   const [draft, setDraft] = useState('')
@@ -43,9 +43,10 @@ export default function ChatPanel({ participant, messages, onSend }) {
   return (
     <section className="flex flex-col flex-1 min-w-0 min-h-0 bg-white">
       <header className="flex items-center gap-3 py-5 px-6 border-b border-[#e5e7e6]">
-        <span className={chatAvatar('peach')}>
-          {getInitials(participant.fullName)}
-        </span>
+        <Avatar
+          user={participant}
+          className={chatAvatar('peach')}
+        />
 
         <div className="flex-1 min-w-0">
           <h2 className="m-0 text-[16px] font-semibold text-[#252927]">
@@ -75,8 +76,7 @@ export default function ChatPanel({ participant, messages, onSend }) {
           <MessageBubble
             key={message.id}
             message={message}
-            otherId={participant.id}
-            initials={getInitials(participant.fullName)}
+            participant={participant}
           />
         ))}
       </div>

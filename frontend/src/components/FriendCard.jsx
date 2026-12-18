@@ -1,6 +1,7 @@
 import { Check, ChevronDown, MessageCircle, UserPlus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Button from './Button'
+import Avatar from './Avatar'
 
 export default function FriendCard({ person, onAdd, onRemove }) {
   return (
@@ -8,12 +9,10 @@ export default function FriendCard({ person, onAdd, onRemove }) {
       flex flex-col items-center py-[26px] px-4 border border-[#e5e7e6] rounded-xl bg-white text-center
       [&_h3]:mt-3.5 [&_h3]:mb-[5px] [&_h3]:text-[16px]
     ">
-      <span
-        className="grid size-[66px] place-items-center rounded-full text-[20px] font-semibold bg-[#dfe8e2] text-[#4f695b]"
-        aria-hidden="true"
-      >
-        {person.fullName.slice(0, 2).toUpperCase()}
-      </span>
+      <Avatar
+        user={person}
+        className="size-[66px] text-[20px] font-semibold bg-[#dfe8e2] text-[#4f695b]"
+      />
 
       <h3>{person.fullName}</h3>
       <p className="m-0 text-[#69716c] text-[13px]">@{person.username}</p>

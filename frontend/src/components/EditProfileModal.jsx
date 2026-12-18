@@ -6,6 +6,7 @@ import Input from './Input'
 import Button from './Button'
 import { AuthContext } from '../context/AuthContext'
 import { schools } from '../constants/school'
+import Avatar from './Avatar'
 
 
 function EditProfileModal() {
@@ -19,6 +20,8 @@ function EditProfileModal() {
 
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [message, setMessage] = useState('');
+
+	const [profileImage, setProfileImage] = useState(null);
 
 	function closeModal() {
 		navigate('/profile', { replace: true })
@@ -34,16 +37,21 @@ function EditProfileModal() {
 		setMessage('');
 
 		try {
+
+			const formData = new FormData();
+
+			formData.append('fullName', fullName);
+			formData.append('username', username);
+			formData.append('school', school);
+			formData.append('bio', bio);
+
+			if (profileImage)
+				formData.append('profileImage', profileImage);
+
 			const response = await fetch('/api/users/me', {
-				method: "PATCH",
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					fullName,
-					username,
-					school,
-					bio,
-				})
-			})
+				method: 'PATCH',
+				body: formData
+			});
 
 			if (!response.ok) {
 				const data = await response.json().catch(() => ({}));
@@ -57,14 +65,13 @@ function EditProfileModal() {
 			}
 
 
-			// fix: (pipironi) update with the values back from endpoint
-			setUser({
-				...user,
-				fullName,
-				username,
-				bio,
-				school
-			})
+			const data = await response.json();
+
+			setUser(current => ({
+				...current,
+				...data,
+				bio
+			}));
 
 			closeModal()
 		}
@@ -102,6 +109,33 @@ function EditProfileModal() {
 				<p className="mt-2 mb-6 text-[13px] text-[#747975] leading-[1.5]">
 					Make your profile feel more like you.
 				</p>
+				<div className="flex flex-col gap-[9px]">
+					<label
+						htmlFor="profile-image"
+						className="text-[13px] font-semibold text-[#242830]"
+					>
+						Profile picture
+					</label>
+
+					<input
+						id="profile-image"
+						type="file"
+						accept="image/jpeg,image/png"
+						onChange={event => setProfileImage(event.target.files[0] ?? null)}
+						className="
+            w-full text-[13px] text-[#747975]
+            file:mr-3 file:py-2.5 file:px-4
+            file:border file:border-[#edc4b6]
+            file:rounded-lg file:bg-[#fff0e9]
+            file:text-[#a33d24] file:font-semibold
+            file:cursor-pointer file:hover:bg-[#ffe2d5]
+        "
+					/>
+
+					<small className="text-[11px] text-[#747975]">
+						JPG or PNG
+					</small>
+				</div>
 
 				<form className="flex flex-col gap-[18px]" onSubmit={handleSave}>
 					<Input

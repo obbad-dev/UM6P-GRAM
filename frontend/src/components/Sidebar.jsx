@@ -5,6 +5,7 @@ import Button from './Button'
 import { useContext } from 'react'
 import { AuthContext } from '../context/AuthContext'
 import { logout } from '../api/auth'
+import Avatar from './Avatar'
 
 const menuItems = [
   { label: 'Feed', path: '/feed', icon: House },
@@ -98,11 +99,10 @@ export default function Sidebar({ hasUnreadMessages = false }) {
         </div>
 
         <Link className="flex items-center gap-3 py-[18px] text-inherit text-[12px] no-underline [&_small]:mt-1" to="/profile">
-          <span className="grid place-items-center size-[38px] rounded-full bg-[#f5dfcf] text-[#88583d]" aria-hidden="true">
-            {displayName
-              ? displayName.slice(0, 2).toUpperCase()
-              : <UserRound size={16} />}
-          </span>
+          <Avatar
+            user={user}
+            className="size-[38px] bg-[#f5dfcf] text-[#88583d]"
+          />
 
           <span>
             <strong>{displayName || 'My account'}</strong>

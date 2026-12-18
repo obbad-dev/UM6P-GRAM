@@ -2,8 +2,8 @@ import { ArrowUpRight, MapPin } from 'lucide-react'
 import campusPhoto from '../assets/campus-photo.jpg'
 import { useContext } from 'react'
 import { AuthContext } from '../context/AuthContext'
-import { getInitials } from '../utils/getInitials'
 import { Link } from 'react-router-dom'
+import Avatar from './Avatar'
 
 function RightSidebar() {
   const { user } = useContext(AuthContext);
@@ -15,10 +15,10 @@ function RightSidebar() {
     ">
       {/* campus usre */}
       <div className="flex items-center gap-3">
-
-        <div className="grid place-items-center size-[38px] rounded-full bg-[#f5dfcf] text-[#88583d] text-[12px]">
-          {getInitials(user.fullName)}
-        </div>
+        <Avatar
+          user={user}
+          className="size-[38px] bg-[#f5dfcf] text-[#88583d] text-[12px]"
+        />
 
         <div className="flex flex-1 flex-col gap-1 text-[12px] [&_small]:text-[#747975] [&_small]:text-[11px]">
           <strong>{user?.fullName}</strong>

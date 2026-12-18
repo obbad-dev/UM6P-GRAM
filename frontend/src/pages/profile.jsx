@@ -4,9 +4,9 @@ import { Link, Outlet } from 'react-router-dom'
 import { Pencil } from 'lucide-react';
 import { useState, useContext, useEffect } from 'react';
 import PostCard from '../components/PostCard';
-import campusPhoto from '../assets/campus-photo.jpg'
 import { AuthContext } from '../context/AuthContext';
 import { getInitials } from '../utils/getInitials'
+import Avatar from '../components/Avatar'
 
 const initialPosts = []
 
@@ -63,10 +63,15 @@ export default function Profile() {
 
             <div className="px-6 pb-4">
               <div className="flex items-center justify-between">
-                <span className="
+                {/* <span className="
                   grid place-items-center size-[88px] -mt-8 border-[5px] border-white rounded-full
                   bg-[#f5e1d4] text-[#945b3e] text-[24px] font-bold
-                ">{getInitials(user.fullName)}</span>
+                ">{getInitials(user.fullName)}</span> */}
+                <Avatar
+                  user={user}
+                  className=" size-[88px] -mt-8 border-[5px] border-white bg-[#f5e1d4] text-[#945b3e] text-[24px] font-bold"
+                />
+
                 <Link to="edit" className="
                   flex items-center gap-2 py-[9px] px-4 bg-white border border-[#dedfdd] rounded-lg
                   text-[#343a36] font-semibold text-[13px] cursor-pointer transition-[background-color]

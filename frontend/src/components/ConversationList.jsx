@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { chatAvatar } from './chatAvatar'
-import { getInitials } from '../utils/getInitials'
+import Avatar from './Avatar'
 
 export default function ConversationList({
-	conversations,
-	selectedId,
-	onSelect,
-	isLoading
+  conversations,
+  selectedId,
+  onSelect,
+  isLoading
 }) {
   const [search, setSearch] = useState('')
 
-	const filteredConversations = conversations.filter(conversation =>
-		conversation.user.fullName.toLowerCase().includes(search.toLowerCase())
-	)
+  const filteredConversations = conversations.filter(conversation =>
+    conversation.user.fullName.toLowerCase().includes(search.toLowerCase())
+  )
 
   return (
     <aside className="flex flex-col w-[320px] shrink-0 box-border border-r border-[#e5e7e6] p-5 min-h-0">
@@ -37,17 +37,18 @@ export default function ConversationList({
         />
       </div>
 
-			<div className="flex flex-col gap-1 mt-5 overflow-y-auto min-h-0">
-				{filteredConversations.map(({user, lastMessage}) => (
-					<button
-						key={user.id}
-						type="button"
-						className={`flex items-center gap-3 w-full py-3.5 px-2.5 border-none rounded-lg text-left [font:inherit] cursor-pointer transition-[background-color] duration-150 ease-[ease] ${selectedId === user.id ? 'bg-[#fceee7]' : 'bg-transparent hover:bg-[#f5f6f5]'}`}
-						onClick={() => onSelect(user.id)}
-					>
-						<span className={chatAvatar('peach')}>
-							{getInitials(user.fullName)}
-						</span>
+      <div className="flex flex-col gap-1 mt-5 overflow-y-auto min-h-0">
+        {filteredConversations.map(({ user, lastMessage }) => (
+          <button
+            key={user.id}
+            type="button"
+            className={`flex items-center gap-3 w-full py-3.5 px-2.5 border-none rounded-lg text-left [font:inherit] cursor-pointer transition-[background-color] duration-150 ease-[ease] ${selectedId === user.id ? 'bg-[#fceee7]' : 'bg-transparent hover:bg-[#f5f6f5]'}`}
+            onClick={() => onSelect(user.id)}
+          >
+            <Avatar
+              user={user}
+              className={chatAvatar('peach')}
+            />
 
             <div className="flex-1 min-w-0">
               <strong className="text-[14px] font-semibold text-[#252927]">
@@ -60,10 +61,10 @@ export default function ConversationList({
           </button>
         ))}
 
-				{!isLoading && filteredConversations.length === 0 && (
-					<p className="conversation-empty">No conversations found.</p>
-				)}
-			</div>
-		</aside>
-	)
+        {!isLoading && filteredConversations.length === 0 && (
+          <p className="conversation-empty">No conversations found.</p>
+        )}
+      </div>
+    </aside>
+  )
 }
