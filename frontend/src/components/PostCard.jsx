@@ -74,26 +74,26 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
   }
 
   return (
-    <article className="border border-[#e5e7e6] rounded-xl bg-white">
+    <article className="border border-border rounded-xl bg-white">
 
       <header className="flex items-center gap-2 py-3.5 px-4 text-[13px]">
 
         <Avatar
           user={isOwner ? user : post.author}
-          className="size-9 bg-[#e1ebe4] text-[#365445] font-semibold"
+          className="size-9 bg-green-bg text-green-ink font-semibold"
         />
 
         <div className="flex-1">
           <strong>{authorName}</strong>
 
-          <small className="text-[#656b67] text-[11px]">
+          <small className="text-meta text-[11px]">
             {' · '}{post.createdAt
               ? new Date(post.createdAt).toLocaleDateString()
               : `${post.hoursAgo}h ago`}
           </small>
         </div>
 
-        <span className="text-[#656b67] text-[11px] py-1 px-2 border rounded-md">
+        <span className="text-meta text-[11px] py-1 px-2 border rounded-md">
           {post.author?.school || 'UM6P'}
         </span>
 
@@ -163,7 +163,7 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
                 type="button"
                 onClick={handleUpdate}
                 disabled={!editContent.trim()}
-                className="px-4 py-2 bg-[#ed5b35] text-white rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-primary text-white rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Save
               </button>
@@ -189,7 +189,7 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
         <button
           type="button"
           onClick={handleLike}
-          className="flex items-center gap-2 text-[#b84a2d] self-start cursor-pointer"
+          className="flex items-center gap-2 text-like self-start cursor-pointer"
           aria-label="Toggle like"
           aria-pressed={liked}
         >

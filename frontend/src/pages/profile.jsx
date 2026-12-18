@@ -59,34 +59,34 @@ export default function Profile() {
 
       <ContentLayout>
         <div className="w-full max-w-[820px]">
-          <section className="overflow-hidden bg-white border border-[#e5e7e6] rounded-xl">
-            <div className="h-[150px] bg-[#e8d8c5]" />
+          <section className="overflow-hidden bg-white border border-border rounded-xl">
+            <div className="h-[150px] bg-cover" />
 
             <div className="px-6 pb-4">
               <div className="flex items-center justify-between">
                 <Avatar
                   user={user}
-                  className=" size-[88px] -mt-8 border-[5px] border-white bg-[#f5e1d4] text-[#945b3e] text-[24px] font-bold"
+                  className=" size-[88px] -mt-8 border-[5px] border-white bg-peach-bg text-peach-ink text-[24px] font-bold"
                 />
 
                 <Link to="edit" className="
-                  flex items-center gap-2 py-[9px] px-4 bg-white border border-[#dedfdd] rounded-lg
-                  text-[#343a36] font-semibold text-[13px] cursor-pointer transition-[background-color]
-                  duration-150 ease-[ease] no-underline hover:bg-[#f5f6f5]
+                  flex items-center gap-2 py-[9px] px-4 bg-white border border-control-line rounded-lg
+                  text-copy font-semibold text-[13px] cursor-pointer transition-[background-color]
+                  duration-150 ease-[ease] no-underline hover:bg-row-hover
                 ">
                   <Pencil size={15} aria-hidden="true" />
                   Edit profile
                 </Link>
               </div>
 
-              <h2 className="mt-4 mb-1 text-[24px] font-bold text-[#252927]">{user.fullName}</h2>
-              <p className="m-0 text-[13px] text-[#747975]">@{user.username}</p>
-              <p className="mt-4 mb-2 text-[14px] leading-[1.6] text-[#343a36]">{user.bio}</p>
-              <p className="m-0 text-[13px] text-[#69716c]">{user.school}</p>
+              <h2 className="mt-4 mb-1 text-[24px] font-bold text-heading">{user.fullName}</h2>
+              <p className="m-0 text-[13px] text-muted">@{user.username}</p>
+              <p className="mt-4 mb-2 text-[14px] leading-[1.6] text-copy">{user.bio}</p>
+              <p className="m-0 text-[13px] text-caption">{user.school}</p>
               <div className="
-                flex items-center gap-6 border-t border-[#e5e7e6] mt-5 pt-4 [&_strong]:text-[15px]
-                [&_strong]:font-semibold [&_strong]:text-[#252927] [&_span]:text-[13px]
-                [&_span]:font-normal [&_span]:text-[#747975]
+                flex items-center gap-6 border-t border-border mt-5 pt-4 [&_strong]:text-[15px]
+                [&_strong]:font-semibold [&_strong]:text-heading [&_span]:text-[13px]
+                [&_span]:font-normal [&_span]:text-muted
               ">
                 <span><strong>{user.postsCount}</strong> posts</span>
                 <span><strong>{user.friendsCount}</strong> friends</span>
@@ -94,7 +94,7 @@ export default function Profile() {
             </div>
           </section>
 
-          <h2 className="mt-6 mb-4 text-[18px] font-semibold text-[#252927]">Your moments</h2>
+          <h2 className="mt-6 mb-4 text-[18px] font-semibold text-heading">Your moments</h2>
 
           {error && (
             <p className="text-red-700 text-[13px]">
@@ -109,12 +109,12 @@ export default function Profile() {
               ))
             }
             {!error && posts.length === 0 && user.postsCount === 0 && (
-              <div className="bg-white border border-[#e5e7e6] rounded-xl p-10 text-center">
-                <p className="text-[15px] font-semibold text-[#252927]">
+              <div className="bg-white border border-border rounded-xl p-10 text-center">
+                <p className="text-[15px] font-semibold text-heading">
                   No moments yet.
                 </p>
 
-                <p className="mt-2 text-[13px] text-[#747975]">
+                <p className="mt-2 text-[13px] text-muted">
                   Share your first moment with your campus.
                 </p>
               </div>

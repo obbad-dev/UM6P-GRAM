@@ -19,7 +19,7 @@ function AuthLayout() {
 
         <Outlet />
 
-        <footer className="flex justify-between gap-[15px] text-[10px] text-[#999] [@media(max-width:768px)]:text-[9px]">
+        <footer className="flex justify-between gap-[15px] text-[10px] text-auth-footer [@media(max-width:768px)]:text-[9px]">
           <span>Made for the moments between lectures.</span>
           <span>UM6P · Rabat</span>
         </footer>

@@ -16,20 +16,20 @@ export default function ConversationList({
   )
 
   return (
-    <aside className="flex flex-col w-[320px] shrink-0 box-border border-r border-[#e5e7e6] p-5 min-h-0">
-      <h2 className="mt-0 mb-5 text-[18px] font-semibold text-[#252927]">
+    <aside className="flex flex-col w-[320px] shrink-0 box-border border-r border-border p-5 min-h-0">
+      <h2 className="mt-0 mb-5 text-[18px] font-semibold text-heading">
         Conversations
-        <span className="text-[#747975] text-[14px] font-normal">
+        <span className="text-muted text-[14px] font-normal">
           {' '}
           ({conversations.length})
         </span>
       </h2>
 
-      <div className="flex items-center gap-2.5 p-3 border border-[#dedfdd] rounded-lg text-[#747975] focus-within:border-[#ed5b35]">
+      <div className="flex items-center gap-2.5 p-3 border border-control-line rounded-lg text-muted focus-within:border-primary">
         <Search size={17} />
 
         <input
-          className="w-full min-w-0 bg-transparent border-none outline-none [font-family:inherit] text-[13px] text-[#252927]"
+          className="w-full min-w-0 bg-transparent border-none outline-none [font-family:inherit] text-[13px] text-heading"
           type="text"
           placeholder="Search conversations..."
           value={search}
@@ -42,7 +42,7 @@ export default function ConversationList({
           <button
             key={user.id}
             type="button"
-            className={`flex items-center gap-3 w-full py-3.5 px-2.5 border-none rounded-lg text-left [font:inherit] cursor-pointer transition-[background-color] duration-150 ease-[ease] ${selectedId === user.id ? 'bg-[#fceee7]' : 'bg-transparent hover:bg-[#f5f6f5]'}`}
+            className={`flex items-center gap-3 w-full py-3.5 px-2.5 border-none rounded-lg text-left [font:inherit] cursor-pointer transition-[background-color] duration-150 ease-[ease] ${selectedId === user.id ? 'bg-chat-active' : 'bg-transparent hover:bg-row-hover'}`}
             onClick={() => onSelect(user.id)}
           >
             <Avatar
@@ -51,10 +51,10 @@ export default function ConversationList({
             />
 
             <div className="flex-1 min-w-0">
-              <strong className="text-[14px] font-semibold text-[#252927]">
+              <strong className="text-[14px] font-semibold text-heading">
                 {user.fullName}
               </strong>
-              <p className="mt-[5px] mb-0 text-[12px] text-[#747975] truncate">
+              <p className="mt-[5px] mb-0 text-[12px] text-muted truncate">
                 {lastMessage?.content ?? `@${user.username}`}
               </p>
             </div>

@@ -8,12 +8,12 @@ export default function PageHeader({ title, subtitle, showCreatePost = true }) {
   return (
     <header className="
       flex items-center justify-between gap-5 min-h-24 py-5 pr-8 pl-[max(24px,calc((100%_-_1000px)/2))]
-      bg-white border-b border-[#e8e8e6] [@media(max-width:640px)]:min-h-20 [@media(max-width:640px)]:p-4
+      bg-white border-b border-border [@media(max-width:640px)]:min-h-20 [@media(max-width:640px)]:p-4
       [@media(max-width:640px)]:gap-3
     ">
       <div className="
-        [&_h1]:m-0 [&_h1]:text-[#252927] [&_h1]:text-[22px] [&_h1]:leading-[1.2] [&_h1]:tracking-[-0.7px]
-        [&_p]:mt-1.5 [&_p]:mb-0 [&_p]:text-[#747975] [&_p]:text-[12px]
+        [&_h1]:m-0 [&_h1]:text-heading [&_h1]:text-[22px] [&_h1]:leading-[1.2] [&_h1]:tracking-[-0.7px]
+        [&_p]:mt-1.5 [&_p]:mb-0 [&_p]:text-muted[&_p]:text-[12px]
       ">
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}

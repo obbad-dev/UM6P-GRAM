@@ -1,14 +1,90 @@
 @import "tailwindcss";
 
+@theme {
+  /* Typography */
+  --font-sans: Arial, sans-serif;
+
+  /* Brand */
+  --color-primary: #ed5b35;
+  --color-primary-hover: #d94b28;
+  --color-brand-dot: #f25736;
+  --color-badge: #e85e37;
+  --color-accent: #bc4627;
+  --color-like: #b84a2d;
+  --color-action: #a33d24;
+  --color-tab-active: #ae3f24;
+  --color-tab-line: #d45230;
+
+  /* Text */
+  --color-body: #242830;
+  --color-heading: #252927;
+  --color-muted: #747975;
+  --color-copy: #343a36;
+  --color-caption: #69716c;
+  --color-meta: #656b67;
+  --color-icon: #545d57;
+  --color-placeholder: #a0a0a0;
+  --color-hint: #929292;
+  --color-nav: #626764;
+  --color-nav-label: #777c79;
+  --color-logout: #6e736f;
+  --color-footer-heading: #4c4d4c;
+  --color-tab: #666d68;
+  --color-notice: #59635c;
+  --color-campus: #9b7966;
+  --color-friends-label: #806c60;
+  --color-auth-footer: #999;
+  --color-auth-subtitle: #85858a;
+  --color-auth-status: #666;
+
+  /* Borders */
+  --color-border: #e5e7e6;
+  --color-divider: #e8e8e6;
+  --color-input-line: #dedede;
+  --color-control-line: #dedfdd;
+  --color-upload-line: #edc4b6;
+  --color-editor-line: #d5d9d6;
+
+  /* Backgrounds */
+  --color-surface: #fff0e9;
+  --color-surface-hover: #ffe2d5;
+  --color-page: #f8f9fa;
+  --color-hero: #f8eee5;
+  --color-cover: #e8d8c5;
+  --color-image-preview: #f7f8f7;
+  --color-button-hover: #f5f5f5;
+  --color-row-hover: #f5f6f5;
+  --color-nav-hover: #f7f7f5;
+  --color-community: #f8f8f7;
+  --color-chat-input: #f8f9f8;
+  --color-chat-active: #fceee7;
+  --color-chat-received: #f2f3f3;
+
+  /* Avatars */
+  --color-peach-bg: #f5e1d4;
+  --color-peach-ink: #945b3e;
+  --color-green-bg: #e1ebe4;
+  --color-green-ink: #365445;
+  --color-purple-bg: #eae6f5;
+  --color-purple-ink: #66539c;
+  --color-friend-bg: #dfe8e2;
+  --color-friend-ink: #4f695b;
+  --color-sidebar-bg: #f5dfcf;
+  --color-sidebar-ink: #88583d;
+
+  /* Shadows */
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.12);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-sans);
   background: white;
-  color: #242830;
+  color: var(--color-body);
 }
 
 #root {

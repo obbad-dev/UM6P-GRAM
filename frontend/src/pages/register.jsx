@@ -49,7 +49,7 @@ function Register() {
   return (
     <div className="w-full max-w-[400px] m-auto py-10">
 
-      <p className="text-[10px] font-semibold tracking-[2px] text-[#ed5b35] mt-0 mb-5">
+      <p className="text-[10px] font-semibold tracking-[2px] text-primary mt-0 mb-5">
         JOIN THE UM6P COMMUNITY
       </p>
 
@@ -60,7 +60,7 @@ function Register() {
         Your story starts here.
       </h2>
 
-      <p className="text-[14px] leading-[1.8] text-[#85858a] mt-0 mb-[30px]">
+      <p className="text-[14px] leading-[1.8] text-auth-subtitle mt-0 mb-[30px]">
         Create your account and connect with your campus.
       </p>
 
@@ -101,15 +101,15 @@ function Register() {
           required
         />
 
-        <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-[#242830]">
+        <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-body">
           <label htmlFor="school">School</label>
 
           <div className="relative">
             <select
               className="
-                w-full h-[49px] py-0 pl-[15px] border border-[#dedede] rounded-lg bg-white text-[#242830]
+                w-full h-[49px] py-0 pl-[15px] border border-input-line rounded-lg bg-white text-body
                 [font-family:inherit] text-[14px] outline-none transition-[border-color] duration-200
-                ease-[ease] focus:border-[#ed5b35] pr-[15px]
+                ease-[ease] focus:border-primary pr-[15px]
               "
               id="school"
               value={school}
@@ -148,16 +148,16 @@ function Register() {
 
       </form>
 
-      <p className="text-center my-6 text-[12px] text-[#929292]">
+      <p className="text-center my-6 text-[12px] text-hint">
         Already have an account?{' '}
 
-        <Link to="/login" className="text-[#ed5b35] bg-transparent border-none p-0 font-semibold cursor-pointer hover:underline">
+        <Link to="/login" className="text-primary bg-transparent border-none p-0 font-semibold cursor-pointer hover:underline">
           Log in
         </Link>
       </p>
 
       {message && (
-        <p className="text-[#666] text-[12px] text-center" role="status">
+        <p className="text-auth-status text-[12px] text-center" role="status">
           {message}
         </p>
       )}

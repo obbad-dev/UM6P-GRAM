@@ -1,7 +1,7 @@
 const colors = {
-  peach: 'bg-[#f5e1d4] text-[#945b3e]',
-  green: 'bg-[#e1ebe4] text-[#365445]',
-  purple: 'bg-[#eae6f5] text-[#66539c]',
+  peach: 'bg-peach-bg text-peach-ink',
+  green: 'bg-green-bg text-green-ink',
+  purple: 'bg-purple-bg text-purple-ink',
 }
 
 export function chatAvatar(color, compact = false) {

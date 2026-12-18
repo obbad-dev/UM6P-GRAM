@@ -12,7 +12,7 @@ function Input({
   const isPassword = type === 'password'
 
   return (
-    <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-[#242830]">
+    <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-body">
 
       <label htmlFor={id}>
         {label}
@@ -27,7 +27,7 @@ function Input({
               ? 'text'
               : type
           }
-          className={`w-full h-[49px] py-0 pl-[15px] border border-[#dedede] rounded-lg bg-white text-[#242830] [font-family:inherit] text-[14px] outline-none transition-[border-color] duration-200 ease-[ease] focus:border-[#ed5b35] placeholder:text-[#a0a0a0] ${isPassword ? 'pr-[45px]' : 'pr-[15px]'} ${className}`}
+          className={`w-full h-[49px] py-0 pl-[15px] border border-input-line rounded-lg bg-white text-body [font-family:inherit] text-[14px] outline-none transition-[border-color] duration-200 ease-[ease] focus:border-primary placeholder:text-placeholder ${isPassword ? 'pr-[45px]' : 'pr-[15px]'} ${className}`}
           {...props}
         />
 
@@ -35,7 +35,7 @@ function Input({
           <button
             type="button"
             className="
-              absolute right-3.5 top-1/2 -translate-y-1/2 bg-transparent border-none p-0 text-[#929292]
+              absolute right-3.5 top-1/2 -translate-y-1/2 bg-transparent border-none p-0 text-hint
               cursor-pointer flex items-center
             "
             aria-label={

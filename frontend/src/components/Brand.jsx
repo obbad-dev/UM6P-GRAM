@@ -2,7 +2,7 @@ export default function Brand() {
   return (
     <div className="flex items-center gap-[11px] text-[25px] font-bold tracking-[-1px]">
       <div className="
-        grid grid-cols-[12px_12px] grid-rows-[12px_12px] gap-[3px] -rotate-5 [&>span]:bg-[#ed5b35]
+        grid grid-cols-[12px_12px] grid-rows-[12px_12px] gap-[3px] -rotate-5 [&>span]:bg-primary
         [&>span]:rounded-[2px] [&>span:last-child]:rounded-br-lg
       " aria-hidden="true">
         <span />
@@ -12,7 +12,7 @@ export default function Brand() {
       </div>
 
       <span>
-        um6pgram<span className="text-[#f25736]">.</span>
+        um6pgram<span className="text-primary">.</span>
       </span>
     </div>
   )

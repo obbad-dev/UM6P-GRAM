@@ -46,7 +46,7 @@ function Login() {
   return (
     <div className="w-full max-w-[400px] m-auto py-10">
 
-      <p className="text-[10px] font-semibold tracking-[2px] text-[#ed5b35] mt-0 mb-5">
+      <p className="text-[10px] font-semibold tracking-[2px] text-primary mt-0 mb-5">
         THE UM6P COMMUNITY
       </p>
 
@@ -57,7 +57,7 @@ function Login() {
         Good to see you again.
       </h2>
 
-      <p className="text-[14px] leading-[1.8] text-[#85858a] mt-0 mb-[30px]">
+      <p className="text-[14px] leading-[1.8] text-auth-subtitle mt-0 mb-[30px]">
         The moments, the ideas, and the people.
         Catch up with your campus.
       </p>
@@ -96,16 +96,16 @@ function Login() {
       </form>
 
       {/* Registration */}
-      <p className="text-center my-6 text-[12px] text-[#929292]">
+      <p className="text-center my-6 text-[12px] text-hint">
         New to um6pgram?{' '}
 
-        <Link to="/register" className="text-[#ed5b35] bg-transparent border-none p-0 font-semibold cursor-pointer hover:underline">
+        <Link to="/register" className="text-primary bg-transparent border-none p-0 font-semibold cursor-pointer hover:underline">
           Join the community
         </Link>
       </p>
 
       {message && (
-        <p className="text-[#666] text-[12px] text-center" role="status">
+        <p className="text-auth-status text-[12px] text-center" role="status">
           {message}
         </p>
       )}

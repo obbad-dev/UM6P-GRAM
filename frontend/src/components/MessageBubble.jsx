@@ -16,7 +16,7 @@ export default function MessageBubble({ message, participant }) {
       )}
 
       <p
-        className={`max-w-[70%] m-0 py-3 px-4 rounded-2xl text-[14px] leading-[1.6] text-[#252927] wrap-anywhere whitespace-pre-wrap ${isMine ? 'bg-[#fceee7]' : 'bg-[#f2f3f3]'}`}
+        className={`max-w-[70%] m-0 py-3 px-4 rounded-2xl text-[14px] leading-[1.6] text-heading wrap-anywhere whitespace-pre-wrap ${isMine ? 'bg-chat-active' : 'bg-chat-received'}`}
       >
         {message.content}
       </p>

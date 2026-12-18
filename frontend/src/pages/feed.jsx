@@ -42,9 +42,9 @@ export default function Feed() {
       />
 
       <ContentLayout>
-        <section className="grid gap-[18px] w-full max-w-[820px] text-[#252927]" aria-label="Campus posts">
+        <section className="grid gap-[18px] w-full max-w-[820px] text-heading" aria-label="Campus posts">
           <div className="
-            flex items-center gap-2 justify-between pb-3.5 border-b border-[#e5e7e6] [&_h2]:m-0
+            flex items-center gap-2 justify-between pb-3.5 border-b border-border [&_h2]:m-0
             [&_h2]:text-[16px]
           ">
             <h2>Around UM6P</h2>

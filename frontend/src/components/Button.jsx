@@ -1,6 +1,6 @@
 const variants = {
-  primary: 'bg-[#ed5b35] text-white border-transparent hover:bg-[#d94b28]',
-  secondary: 'bg-white text-[#242830] border-[#dedede] hover:bg-[#f5f5f5]',
+ primary: 'bg-primary text-white border-transparent hover:bg-primary-hover',
+  secondary: 'bg-white text-body border-input-line hover:bg-button-hover',
 }
 
 function Button({

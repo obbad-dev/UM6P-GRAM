@@ -86,10 +86,10 @@ function EditProfileModal() {
 
 	return createPortal(
 		<div className="fixed inset-0 z-[1000] bg-black/40 backdrop-blur-[3px] flex items-center justify-center p-5">
-			<div className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto box-border p-6 bg-white border border-[#e5e7e6] rounded-xl shadow-[0_16px_48px_rgba(0,0,0,0.12)]">
+			<div className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto box-border p-6 bg-white border border-border rounded-xl shadow-modal">
 				<header className="flex items-center justify-between gap-4">
 					<h2
-						className="m-0 text-[20px] font-semibold text-[#252927] tracking-[-0.5px]"
+						className="m-0 text-[20px] font-semibold text-heading tracking-[-0.5px]"
 						id="edit-profile-title"
 					>
 						Edit profile
@@ -98,7 +98,7 @@ function EditProfileModal() {
 					<button
 						type="button"
 						replace
-						className="grid place-items-center size-8 rounded-md text-[#69716c] no-underline transition-[background-color] duration-150 ease-[ease] hover:bg-[#f5f6f5] border-none bg-transparent cursor-pointer"
+						className="grid place-items-center size-8 rounded-md text-caption no-underline transition-[background-color] duration-150 ease-[ease] hover:bg-row-hover border-none bg-transparent cursor-pointer"
 						onClick={closeModal}
 						disabled={isSubmitting}
 					>
@@ -106,13 +106,13 @@ function EditProfileModal() {
 					</button>
 				</header>
 
-				<p className="mt-2 mb-6 text-[13px] text-[#747975] leading-[1.5]">
+				<p className="mt-2 mb-6 text-[13px] text-muted leading-[1.5]">
 					Make your profile feel more like you.
 				</p>
 				<div className="flex flex-col gap-[9px]">
 					<label
 						htmlFor="profile-image"
-						className="text-[13px] font-semibold text-[#242830]"
+						className="text-[13px] font-semibold text-body"
 					>
 						Profile picture
 					</label>
@@ -123,16 +123,16 @@ function EditProfileModal() {
 						accept="image/jpeg,image/png"
 						onChange={event => setProfileImage(event.target.files[0] ?? null)}
 						className="
-            w-full text-[13px] text-[#747975]
+            w-full text-[13px] text-muted
             file:mr-3 file:py-2.5 file:px-4
-            file:border file:border-[#edc4b6]
-            file:rounded-lg file:bg-[#fff0e9]
-            file:text-[#a33d24] file:font-semibold
-            file:cursor-pointer file:hover:bg-[#ffe2d5]
+            file:border file:border-upload-line
+            file:rounded-lg file:bg-surface
+            file:text-action file:font-semibold
+            file:cursor-pointer file:hover:bg-surface-hover
         "
 					/>
 
-					<small className="text-[11px] text-[#747975]">
+					<small className="text-[11px] text-muted">
 						JPG or PNG
 					</small>
 				</div>
@@ -156,14 +156,14 @@ function EditProfileModal() {
 
 					<div className="flex flex-col gap-[9px]">
 						<label
-							className="text-[13px] font-semibold text-[#242830]"
+							className="text-[13px] font-semibold text-body"
 							htmlFor="profile-bio"
 						>
 							Biography
 						</label>
 
 						<textarea
-							className="w-full box-border py-3 px-[15px] border border-[#dedede] rounded-lg [font-family:inherit] text-[14px] leading-[1.6] text-[#242830] resize-y outline-none transition-[border-color] duration-150 ease-[ease] focus:border-[#ed5b35]"
+							className="w-full box-border py-3 px-[15px] border border-input-line rounded-lg [font-family:inherit] text-[14px] leading-[1.6] text-body resize-y outline-none transition-[border-color] duration-150 ease-[ease] focus:border-primary"
 							id="profile-bio"
 							value={bio}
 							onChange={(event) => setBio(event.target.value)}
@@ -172,7 +172,7 @@ function EditProfileModal() {
 							maxLength={250}
 						/>
 
-						<small className="text-right text-[11px] text-[#747975]">
+						<small className="text-right text-[11px] text-muted">
 							{bio.length}/250
 						</small>
 					</div>
@@ -196,7 +196,7 @@ function EditProfileModal() {
 						</div>
 					</div>
 
-					<div className="flex justify-end gap-3 pt-[18px] border-t border-[#e5e7e6]">
+					<div className="flex justify-end gap-3 pt-[18px] border-t border-border">
 						<Button variant="secondary" disabled={isSubmitting} onClick={closeModal}>
 							Cancel
 						</Button>

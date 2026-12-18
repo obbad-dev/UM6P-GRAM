@@ -33,25 +33,25 @@ export default function Sidebar({ hasUnreadMessages = false }) {
   return (
     <aside className="
       sticky top-0 h-dvh overflow-y-auto flex flex-col gap-6 pt-7 px-4 pb-4 bg-white border-r
-      border-[#e8e8e6] text-[#252927] [@media(max-width:640px)]:static [@media(max-width:640px)]:h-auto
+      border-divider text-heading [@media(max-width:640px)]:static [@media(max-width:640px)]:h-auto
       [@media(max-width:640px)]:gap-4 [@media(max-width:640px)]:border-r-0
       [@media(max-width:640px)]:border-b
     ">
       <header>
         <Brand />
-        <p className="text-[#777c79] text-[8px] tracking-[1.5px] uppercase mt-[5px] mb-0 ml-[37px]">The campus connection</p>
+        <p className="text-nav-label text-[8px] tracking-[1.5px] uppercase mt-[5px] mb-0 ml-[37px]">The campus connection</p>
       </header>
 
       <div className="
-        flex items-center gap-[7px] py-[15px] px-2.5 rounded-[7px] bg-[#f8f8f7] text-[9px] font-bold
+        flex items-center gap-[7px] py-[15px] px-2.5 rounded-[7px] bg-community text-[9px] font-bold
         tracking-[1px] uppercase
       ">
-        <span className="size-1.5 rounded-full bg-[#e85e37]" />
+        <span className="size-1.5 rounded-full bg-badge" />
         UM6P Community
       </div>
 
       <nav aria-label="Your space">
-        <p className="text-[#777c79] text-[9px] tracking-[1.5px] uppercase mt-0 mb-3 ml-3">Your space</p>
+        <p className="text-nav-label text-[9px] tracking-[1.5px] uppercase mt-0 mb-3 ml-3">Your space</p>
 
         <div className="grid gap-[5px] [@media(max-width:640px)]:grid-cols-2">
           {menuItems.map(({ label, path, icon: Icon }) => (
@@ -61,8 +61,8 @@ export default function Sidebar({ hasUnreadMessages = false }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 min-h-[46px] py-0 px-[13px] rounded-lg text-[14px] no-underline
                 [&>span]:ml-auto ${isActive
-                  ? 'bg-[#fff0e9] text-[#bc4627] font-semibold'
-                  : 'text-[#626764] hover:bg-[#f7f7f5]'}`
+                  ? 'bg-surface text-accent font-semibold'
+                  : 'text-nav hover:bg-nav-hover'}`
               }
             >
               <Icon size={19} strokeWidth={1.6} aria-hidden="true" />
@@ -70,7 +70,7 @@ export default function Sidebar({ hasUnreadMessages = false }) {
 
               {path === '/messages' && hasUnreadMessages && (
                 <span
-                  className="size-1.5 rounded-full bg-[#e85e37]"
+                  className="size-1.5 rounded-full bg-badge"
                   role="img"
                   aria-label="Unread messages"
                 />
@@ -89,9 +89,9 @@ export default function Sidebar({ hasUnreadMessages = false }) {
         Create a post
       </Button>
 
-      <footer className="mt-auto [&_small]:block [&_small]:text-[#747975] [&_small]:text-[11px]">
+      <footer className="mt-auto [&_small]:block [&_small]:text-muted [&_small]:text-[11px]">
         <div className="
-          pt-3 px-2.5 pb-[22px] border-b border-[#e8e8e6] [&_p]:mt-3 [&_p]:mb-[5px] [&_p]:text-[15px]
+          pt-3 px-2.5 pb-[22px] border-b border-divider [&_p]:mt-3 [&_p]:mb-[5px] [&_p]:text-[15px]
           [&_p]:leading-[1.6] [@media(max-width:640px)]:hidden
         ">
           <p>Small moments.<br />A shared campus.</p>
@@ -101,7 +101,7 @@ export default function Sidebar({ hasUnreadMessages = false }) {
         <Link className="flex items-center gap-3 py-[18px] text-inherit text-[12px] no-underline [&_small]:mt-1" to="/profile">
           <Avatar
             user={user}
-            className="size-[38px] bg-[#f5dfcf] text-[#88583d]"
+            className="size-[38px] bg-sidebar-bg text-sidebar-ink"
           />
 
           <span>
@@ -113,7 +113,7 @@ export default function Sidebar({ hasUnreadMessages = false }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex items-center gap-3 text-[#6e736f] text-[11px] cursor-pointer"
+          className="flex items-center gap-3 text-logout text-[11px] cursor-pointer"
         >
           <LogOut size={15} aria-hidden="true" />
           Log out

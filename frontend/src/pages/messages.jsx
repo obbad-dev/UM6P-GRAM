@@ -193,7 +193,7 @@ export default function Messages() {
 				</p>
 			)}
 
-			<div className="flex h-[75vh] max-w-[1400px] mx-auto my-[30px] bg-white border border-[#e5e7e6] rounded-xl overflow-hidden">
+			<div className="flex h-[75vh] max-w-[1400px] mx-auto my-[30px] bg-white border border-border rounded-xl overflow-hidden">
 				<ConversationList
 					conversations={conversations}
 					selectedId={selectedId}
