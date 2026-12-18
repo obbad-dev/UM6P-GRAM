@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 
@@ -55,21 +55,11 @@ export class ChatService {
       },
     });
   }
-  async getConversation(
-	userId: number,
-	otherUserId: number,
-	page: number = 1,
-	) {
+  async getConversation( userId: number, otherUserId: number, page: number = 1,) {
 	if (
-		!Number.isSafeInteger(userId) ||
-		userId <= 0 ||
-		!Number.isSafeInteger(otherUserId) ||
-		otherUserId <= 0 ||
-		userId === otherUserId ||
-		!Number.isSafeInteger(page) ||
-		page < 1 ||
-		page > 1000
-	) {
+		!Number.isSafeInteger(userId) || userId <= 0 || !Number.isSafeInteger(otherUserId) ||
+		otherUserId <= 0 || userId === otherUserId || !Number.isSafeInteger(page) ||
+		page < 1 || page > 1000 ) {
 		throw new BadRequestException('Invalid conversation parameters');
 	}
 
@@ -92,7 +82,7 @@ export class ChatService {
 	}
 
 
-	async listConversations(userId: number, cursor?: string) {
+	async listConversations(userId: number, cursor?: string, otherUserId?: number,) {
 		if (!Number.isSafeInteger(userId) || userId <= 0) {
 			throw new BadRequestException('Invalid user ID');
 		}
@@ -102,36 +92,41 @@ export class ChatService {
 		// 1. Find friends and the latest messages in each direction.
 		const [friends, sent, received] = await Promise.all([
 			this.prisma.friend.findMany({
-			where: { userId },
-			select: { friendId: true },
+				where: { userId,
+					...(otherUserId !== undefined ? { friendId: otherUserId } : {}) },
+				select: { friendId: true },
 			}),
 
 			this.prisma.message.findMany({
-			where: { senderId: userId },
-			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-			distinct: ['receiverId'],
-			select: {
-				id: true,
-				senderId: true,
-				receiverId: true,
-				content: true,
-				createdAt: true,
-				readAt: true,
-			},
+				where: { senderId: userId,
+					...(otherUserId !== undefined ? { receiverId: otherUserId } : {}),
+				},
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				distinct: ['receiverId'],
+				select: {
+					id: true,
+					senderId: true,
+					receiverId: true,
+					content: true,
+					createdAt: true,
+					readAt: true,
+				},
 			}),
 
 			this.prisma.message.findMany({
-			where: { receiverId: userId },
-			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-			distinct: ['senderId'],
-			select: {
-				id: true,
-				senderId: true,
-				receiverId: true,
-				content: true,
-				createdAt: true,
-				readAt: true,
-			},
+				where: { receiverId: userId,
+					...(otherUserId !== undefined ? { senderId: otherUserId } : {}),
+				 },
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				distinct: ['senderId'],
+				select: {
+					id: true,
+					senderId: true,
+					receiverId: true,
+					content: true,
+					createdAt: true,
+					readAt: true,
+				},
 			}),
 		]);
 
@@ -140,22 +135,14 @@ export class ChatService {
 		const latestByUser = new Map<number, MessagePreview>();
 
 		for (const message of [...sent, ...received]) {
-			const partnerId =
-			message.senderId === userId
-				? message.receiverId
-				: message.senderId;
+				const partnerId = message.senderId === userId ? message.receiverId: message.senderId;
 
-			const previous = latestByUser.get(partnerId);
+				const previous = latestByUser.get(partnerId);
 
-			if (
-			!previous ||
-			message.createdAt > previous.createdAt ||
-			(message.createdAt.getTime() ===
-				previous.createdAt.getTime() &&
-				message.id > previous.id)
-			) {
-			latestByUser.set(partnerId, message);
-			}
+				if ( !previous || message.createdAt > previous.createdAt ||
+				(message.createdAt.getTime() === previous.createdAt.getTime() && message.id > previous.id)) {
+					latestByUser.set(partnerId, message);
+				}
 		}
 
 		// 3. Combine friends and message partners without duplicates.
@@ -196,18 +183,14 @@ export class ChatService {
 		// 5. Sort latest conversations first; friends without messages last.
 		summaries.sort((a, b) => {
 			if (!a.lastMessage && !b.lastMessage) {
-			return a.user.id - b.user.id;
+				return a.user.id - b.user.id;
 			}
 
 			if (!a.lastMessage) return 1;
 			if (!b.lastMessage) return -1;
 
-			return (
-			b.lastMessage.createdAt.getTime() -
-				a.lastMessage.createdAt.getTime() ||
-			b.lastMessage.id - a.lastMessage.id ||
-			a.user.id - b.user.id
-			);
+			return ( b.lastMessage.createdAt.getTime() - a.lastMessage.createdAt.getTime() ||
+					 b.lastMessage.id - a.lastMessage.id || a.user.id - b.user.id );
 		});
 
 		// 6. Paginate the sorted results.
@@ -216,20 +199,14 @@ export class ChatService {
 		if (cursor !== undefined) {
 			const cursorId = Number(cursor);
 
-			if (
-			!/^[1-9]\d*$/.test(cursor) ||
-			!Number.isSafeInteger(cursorId) ||
-			cursorId > 2147483647
-			) {
-			throw new BadRequestException('Invalid cursor');
+			if ( !/^[1-9]\d*$/.test(cursor) || !Number.isSafeInteger(cursorId) || cursorId > 2147483647 ) {
+				throw new BadRequestException('Invalid cursor');
 			}
 
-			const index = summaries.findIndex(
-			(item) => item.user.id === cursorId,
-			);
+			const index = summaries.findIndex((item) => item.user.id === cursorId,);
 
 			if (index === -1) {
-			throw new BadRequestException('Invalid cursor');
+				throw new BadRequestException('Invalid cursor');
 			}
 
 			start = index + 1;
@@ -244,6 +221,18 @@ export class ChatService {
 			? String(page[page.length - 1].user.id)
 			: null,
 		};
+	}
+
+	async	getConversationSummary(userId: number, otherUserId: number) {
+		if (!Number.isSafeInteger(otherUserId) || otherUserId <= 0 || otherUserId === userId) {
+			throw new BadRequestException('Invalid user ID');
+		}
+		const	result = await this.listConversations(userId, undefined, otherUserId, );
+		if (result.items.length === 0) {
+			throw new NotFoundException('Conversation not found');
+		}
+
+		return result.items[0];
 	}
 
 }

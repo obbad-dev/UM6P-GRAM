@@ -1,15 +1,24 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseIntPipe,
+  Post,
+  Put,
   Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBody,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiQuery,
@@ -22,31 +31,16 @@ import {
   type ApiKeyRequest,
 } from '../api-keys/guards/api-key.guard.js';
 import { INT_MAX } from '../common/int-id.js';
-
-import { ListFriendsQueryDto } from '../friends/dto/list-friends-query.dto.js';
-import {
-  FriendsService,
-  type FriendsListResult,
-} from '../friends/friends.service.js';
-
+import { CreatePostDto } from '../posts/dto/create-post.dto.js';
 import { ListPostsQueryDto } from '../posts/dto/list-posts-query.dto.js';
-
+import { UpdatePostDto } from '../posts/dto/update-post.dto.js';
 import {
   PostsService,
   type PostsListResult,
   type SafePost,
 } from '../posts/posts.service.js';
-
-import { SearchUsersQueryDto } from '../users/dto/search-users-query.dto.js';
-import {
-    UserProfileDetails,
-  UsersService,
-  type UsersSearchResult,
-} from '../users/users.service.js';
 import { PublicPostDto } from './dto/public-post.dto.js';
 import { PublicPostsPageDto } from './dto/public-posts-page.dto.js';
-import { PublicProfilesPageDto } from './dto/public-profiles-page.dto.js';
-import { PublicUserProfileDetailsDto } from './dto/public-user-profile.dto.js';
 
 const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
 
@@ -58,11 +52,7 @@ const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
   description: 'Missing, invalid, expired, or revoked API key.',
 })
 export class PublicApiController {
-  constructor(
-    private readonly postsService: PostsService,
-    private readonly usersService: UsersService,
-    private readonly friendsService: FriendsService,
-  ) {}
+  constructor(private readonly postsService: PostsService) {}
 
   @Get('posts')
   @Header('Cache-Control', 'no-store')
@@ -91,58 +81,78 @@ export class PublicApiController {
     return this.postsService.getPost(request.apiKey?.userId, id);
   }
 
-  @Get('users')
+  @Post('posts')
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({description: 'A page of user profiles', type: PublicProfilesPageDto })
-  @ApiQuery({
-    name: 'q',
+  @ApiBody({
     required: true,
-    type: String,
-    description: 'Username search text, 1–20 characters after trimming.',
+    schema: {
+      type: 'object',
+      required: ['content'],
+      additionalProperties: false,
+      properties: {
+        content: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2000,
+          example: 'hello world',
+        },
+      },
+    },
   })
-  @ApiQuery({
-    name: 'afterId',
-    required: false,
-    description:
-      'Optional integer. Use `nextCursor` from the previous search page.',
-    schema: cursorSchema,
+  @ApiBadRequestResponse({
+    description: 'Send 1–2,000 characters after trimming, with no extra fields.',
   })
-  searchUsers(
-    @Req() request: ApiKeyRequest,
-    @Query() query: SearchUsersQueryDto,
-  ): Promise<UsersSearchResult> {
-    return this.usersService.searchUsers(
-      request.apiKey?.userId,
-      query.q,
-      query.afterId,
-    );
+  @ApiCreatedResponse({type: PublicPostDto})
+  createPost(@Body() dto: CreatePostDto, @Req() req: ApiKeyRequest){
+    return this.postsService.createPost(req.apiKey?.userId, dto, undefined);
   }
 
-  @Get('users/:id')
+  @Put('posts/:id/content')
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({ description: 'The user profile', type: PublicUserProfileDetailsDto })
-  @ApiNotFoundResponse({ description: 'User not found.' })
-  getProfile(@Param('id', ParseIntPipe) id: number): Promise<UserProfileDetails> {
-    return this.usersService.getProfile(id);
+  @ApiBody({
+    required: true,
+    schema: {
+      type: 'object',
+      required: ['content'],
+      additionalProperties: false,
+      properties: {
+        content: {
+          type: 'string',
+          nullable: true,
+          maxLength: 2000,
+          example: 'Updated text',
+          description:
+            'Null or blank text clears the caption only when the post has an attachment.',
+        },
+      },
+    },
+  })
+  @ApiOkResponse({ description: 'The updated post', type: PublicPostDto })
+  @ApiForbiddenResponse({ description: 'Only the post owner can edit it.' })
+  @ApiNotFoundResponse({ description: 'Post not found.' })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid post ID or request body; text can only be cleared from a post with an attachment.',
+  })
+  updatePostContent(
+    @Req() request: ApiKeyRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePostDto,
+  ): Promise<SafePost> {
+    return this.postsService.updatePost(request.apiKey?.userId, id, dto);
   }
 
-  @Get('friends')
+  @Delete('posts/:id')
+  @HttpCode(204)
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({description: 'A page of friends', type: PublicProfilesPageDto })
-  @ApiQuery({
-    name: 'afterId',
-    required: false,
-    description:
-      'Optional integer. Use `nextCursor` from the previous friends page.',
-    schema: cursorSchema,
-  })
-  listFriends(
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: 'Invalid post ID.' })
+  @ApiForbiddenResponse({ description: 'Only the post owner can delete it.' })
+  @ApiNotFoundResponse({ description: 'Post not found.' })
+  deletePost(
     @Req() request: ApiKeyRequest,
-    @Query() query: ListFriendsQueryDto,
-  ): Promise<FriendsListResult> {
-    return this.friendsService.listFriends(
-      request.apiKey?.userId,
-      query.afterId,
-    );
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    return this.postsService.deletePost(request.apiKey?.userId, id);
   }
 }
