@@ -1,9 +1,9 @@
 import PageHeader from '../components/PageHeader'
 import ConversationList from '../components/ConversationList'
 import ChatPanel from '../components/ChatPanel'
-import { useState, useEffect, useContext, useRef } from 'react';
-import { AuthContext } from '../context/AuthContext'
-import { io } from 'socket.io-client'
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom'
+import { useOutletContext } from 'react-router'
 
 const emptyMessages = [];
 
@@ -13,13 +13,22 @@ export default function Messages() {
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState("");
 
-	const { user } = useContext(AuthContext);
-	const socketRef = useRef(null);
-	const [isConnected, setIsConnected] = useState(false);
-
 	const [history, setHistory] = useState(null);
 
 	const [refreshConversation, setRefreshConversation] = useState(0);
+
+	const [nextCursor, setNextCursor] = useState(null);
+	const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+	const [searchParams] = useSearchParams();
+
+	const { socketRef, isConnected } = useOutletContext();
+
+	const requestedId = useRef(
+		Number(searchParams.get('with')) || null
+	);
+
+	const [onlineStatuses, setOnlineStatuses] = useState({})
 
 	const selectedConversation = conversations.find(
 		conversation => conversation.user.id === selectedId
@@ -30,38 +39,43 @@ export default function Messages() {
 		: emptyMessages;
 
 	useEffect(() => {
-		const socket = io({ autoConnect: false });
+		if (!isConnected) {
+			setOnlineStatuses({});
+			return;
+		}
 
-		socketRef.current = socket;
+		const socket = socketRef.current;
 
-		socket.on('connect', () => {
-			setIsConnected(true);
-		})
-
-		socket.on('disconnect', () => {
-			setIsConnected(false);
-		})
-
-		socket.on('new_message', message => {
+		function handleNewMessage(message) {
 			setHistory(current => {
 				if (current?.participantId !== message.senderId)
-					return current
+					return current;
+
 				return {
 					...current,
 					messages: [...current.messages, message]
 				}
-			})
+			});
 
 			setRefreshConversation(current => current + 1);
-		});
+		}
 
-		socket.connect();
+		function handleStatusChange({ userId, online }) {
+			setOnlineStatuses(current => ({
+				...current,
+				[userId]: online
+			}));
+		}
+
+		socket.on('new_message', handleNewMessage);
+		socket.on('user_status_changed', handleStatusChange);
 
 		return () => {
-			socket.disconnect();
-			socketRef.current = null;
-		}
-	}, [user.id])
+			socket.off('new_message', handleNewMessage);
+			socket.off('user_status_changed', handleStatusChange);
+		};
+
+	}, [isConnected, socketRef]);
 
 	useEffect(() => {
 
@@ -125,8 +139,43 @@ export default function Messages() {
 				if (controller.signal.aborted)
 					return;
 
-				setConversations(data.items);
-				setSelectedId(current => current ?? data.items[0]?.user.id ?? null);
+				let items = data.items
+				const targetId = requestedId.current
+
+				if (targetId && !items.some(item => item.user.id === targetId)) {
+					const response = await fetch(`/api/conversations/${targetId}`, {
+						signal: controller.signal
+					})
+
+					if (!response.ok)
+						throw new Error(`Couldn't fetch conversation. ${response.status}`)
+
+					const conversation = await response.json()
+
+					items = [...items, conversation]
+
+				}
+
+				if (controller.signal.aborted)
+					return;
+
+				setConversations(current => [
+					...items,
+					...current.filter(convo =>
+						!items.some(item => item.user.id === convo.user.id)
+					)
+				]);
+
+				setSelectedId(current =>
+					current ??
+					targetId ??
+					items[0]?.user.id ??
+					null
+				);
+
+				setNextCursor(data.nextCursor)
+
+				requestedId.current = null
 			}
 			catch (error) {
 				if (!controller.signal.aborted)
@@ -143,6 +192,49 @@ export default function Messages() {
 		return () => controller.abort();
 
 	}, [refreshConversation])
+
+	useEffect(() => {
+		if (!isConnected)
+			return
+
+		const socket = socketRef.current;
+
+		async function subscribeToUser(userId) {
+			try {
+				const response = await socket
+					.timeout(5000)
+					.emitWithAck('watch_user_status', {
+						userId
+					})
+
+				if (!response.ok)
+					throw new Error(response.error)
+
+				setOnlineStatuses(current => {
+					return { ...current, [response.userId]: response.online }
+				})
+			}
+			catch (error) {
+				setError(error.message);
+			}
+		}
+
+		conversations.forEach(convo => {
+			subscribeToUser(convo.user.id)
+		})
+
+		return () => {
+			if (!socket.connected)
+				return;
+
+			conversations.forEach(convo => {
+				socket.emit('unwatch_user_status', {
+					userId: convo.user.id
+				});
+			});
+		};
+
+	}, [conversations, isConnected])
 
 	async function handleSend(text) {
 		const socket = socketRef.current;
@@ -177,7 +269,38 @@ export default function Messages() {
 		})
 
 		setRefreshConversation(current => current + 1)
+	}
 
+	async function loadMoreConversations() {
+		if (!nextCursor || isLoadingMore)
+			return;
+
+		setIsLoadingMore(true)
+		setError('');
+
+		try {
+			const response = await fetch(`/api/conversations?cursor=${encodeURIComponent(nextCursor)}`)
+
+			if (!response.ok)
+				throw new Error(`Couldnt fetch more conversations. ${response.status}`)
+
+			const data = await response.json()
+
+			setConversations(current => [
+				...current,
+				...data.items.filter(item =>
+					!current.some(convo => convo.user.id === item.user.id)
+				)
+			])
+
+			setNextCursor(data.nextCursor)
+		}
+		catch (error) {
+			setError(error.message)
+		}
+		finally {
+			setIsLoadingMore(false)
+		}
 	}
 
 	return (
@@ -199,6 +322,10 @@ export default function Messages() {
 					selectedId={selectedId}
 					onSelect={setSelectedId}
 					isLoading={isLoading}
+					nextCursor={nextCursor}
+					onLoadMore={loadMoreConversations}
+					isLoadingMore={isLoadingMore}
+					onlineStatuses={onlineStatuses}
 				/>
 				{selectedConversation &&
 					<ChatPanel
@@ -206,6 +333,7 @@ export default function Messages() {
 						participant={selectedConversation.user}
 						messages={messages}
 						onSend={handleSend}
+						onlineStatuses={onlineStatuses}
 					/>
 				}
 			</div >

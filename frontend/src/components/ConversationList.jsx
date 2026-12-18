@@ -7,7 +7,11 @@ export default function ConversationList({
   conversations,
   selectedId,
   onSelect,
-  isLoading
+  isLoading,
+  nextCursor,
+  onLoadMore,
+  isLoadingMore,
+  onlineStatuses
 }) {
   const [search, setSearch] = useState('')
 
@@ -45,10 +49,20 @@ export default function ConversationList({
             className={`flex items-center gap-3 w-full py-3.5 px-2.5 border-none rounded-lg text-left [font:inherit] cursor-pointer transition-[background-color] duration-150 ease-[ease] ${selectedId === user.id ? 'bg-chat-active' : 'bg-transparent hover:bg-row-hover'}`}
             onClick={() => onSelect(user.id)}
           >
-            <Avatar
-              user={user}
-              className={chatAvatar('peach')}
-            />
+            <div className="relative shrink-0">
+              <Avatar
+                user={user}
+                className={chatAvatar('peach')}
+              />
+
+              {onlineStatuses[user.id] && (
+                <span
+                  className="absolute bottom-0 right-0 size-3 rounded-full bg-green-500 border-2 border-white"
+                  role="img"
+                  aria-label="Online"
+                />
+              )}
+            </div>
 
             <div className="flex-1 min-w-0">
               <strong className="text-[14px] font-semibold text-heading">
@@ -60,6 +74,17 @@ export default function ConversationList({
             </div>
           </button>
         ))}
+
+        {nextCursor && (
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+            className="py-3 text-[13px] font-medium text-[#747975] rounded-lg hover:bg-[#f5f6f5] hover:text-[#343a36] cursor-pointer transition-colors disabled:opacity-50"
+          >
+            {isLoadingMore ? 'Loading...' : 'Load more'}
+          </button>
+        )}
 
         {!isLoading && filteredConversations.length === 0 && (
           <p className="conversation-empty">No conversations found.</p>
