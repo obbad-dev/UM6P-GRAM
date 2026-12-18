@@ -49,7 +49,7 @@ export default function FriendCard({ person, onAdd, onRemove }) {
                 inline-flex items-center justify-center gap-2 size-9 rounded-[7px] text-[#545d57]
                 hover:bg-[#f5f6f5]
               "
-              to={`/messages?with=${encodeURIComponent(person.username)}`}
+              to={`/messages?with=${encodeURIComponent(person.id)}`}
               aria-label={`Message ${person.fullName}`}
               title={`Message ${person.fullName}`}
             >

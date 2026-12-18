@@ -4,6 +4,7 @@ import ChatPanel from '../components/ChatPanel'
 import { useState, useEffect, useContext, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext'
 import { io } from 'socket.io-client'
+import { useSearchParams } from 'react-router-dom'
 
 const emptyMessages = [];
 
@@ -23,6 +24,12 @@ export default function Messages() {
 
 	const [nextCursor, setNextCursor] = useState(null);
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+	const [searchParams] = useSearchParams();
+
+	const requestedId = useRef(
+		Number(searchParams.get('with')) || null
+	);
 
 	const selectedConversation = conversations.find(
 		conversation => conversation.user.id === selectedId
@@ -128,14 +135,43 @@ export default function Messages() {
 				if (controller.signal.aborted)
 					return;
 
+				let items = data.items
+				const targetId = requestedId.current
+
+				if (targetId && !items.some(item => item.user.id === targetId)) {
+					const response = await fetch(`/api/conversations/${targetId}`, {
+						signal: controller.signal
+					})
+
+					if (!response.ok)
+						throw new Error(`Couldn't fetch conversation. ${response.status}`)
+
+					const conversation = await response.json()
+
+					items = [...items, conversation]
+
+				}
+
+				if (controller.signal.aborted)
+					return;
+
 				setConversations(current => [
-					...data.items,
+					...items,
 					...current.filter(convo =>
-						!data.items.some(item => item.user.id === convo.user.id)
+						!items.some(item => item.user.id === convo.user.id)
 					)
 				]);
-				setSelectedId(current => current ?? data.items[0]?.user.id ?? null);
+
+				setSelectedId(current =>
+					current ??
+					targetId ??
+					items[0]?.user.id ??
+					null
+				);
+
 				setNextCursor(data.nextCursor)
+
+				requestedId.current = null
 			}
 			catch (error) {
 				if (!controller.signal.aborted)
