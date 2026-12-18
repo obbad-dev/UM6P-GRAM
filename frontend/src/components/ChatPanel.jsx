@@ -85,10 +85,6 @@ export default function ChatPanel({ participant, messages, onSend }) {
         <p className="messages-error">{error}</p>
       )}
 
-      {error && (
-        <p className="messages-error">{error}</p>
-      )}
-
       <form
         className="flex items-center gap-2.5 py-5 px-6 border-t border-[#e5e7e6]"
         onSubmit={handleSubmit}
