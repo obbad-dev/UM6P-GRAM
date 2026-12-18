@@ -9,17 +9,18 @@ export async function getFriends() {
   return data.items
 }
 
-export async function searchUsers(query) {
-  const response = await fetch(
-    `/api/users?q=${encodeURIComponent(query)}`
-  )
+export async function searchUsers(query, afterId = null) {
+  const params = new URLSearchParams({ q: query })
+
+  if (afterId !== null)
+    params.set('afterId', afterId)
+
+  const response = await fetch(`/api/users?${params}`)
 
   if (!response.ok)
     throw new Error('Failed to search users')
 
-  const data = await response.json()
-
-  return data.items
+  return response.json()
 }
 
 export async function addFriend(id) {

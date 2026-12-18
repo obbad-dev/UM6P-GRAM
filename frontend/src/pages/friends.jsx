@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader'
 import { getFriends, searchUsers, addFriend, removeFriend } from '../api/friends'
 import ContentLayout from '../components/ContentLayout'
 import FriendCard from '../components/FriendCard'
+import Button from '../components/Button'
 import { AuthContext } from '../context/AuthContext'
 
 export default function Friends() {
@@ -12,6 +13,9 @@ export default function Friends() {
   const [activeTab, setActiveTab] = useState('friends')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
+  const [page, setPage] = useState({ afterId: null })
+  const [nextCursor, setNextCursor] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   const { user, setUser } = useContext(AuthContext)
 
@@ -77,11 +81,18 @@ export default function Friends() {
     }
   }
 
+  function resetDiscovery() {
+    setDiscoveredPeople([])
+    setNextCursor(null)
+    setPage({ afterId: null })
+    setIsLoading(false)
+  }
+
   function changeTab(tab) {
     if (tab === activeTab)
       return
 
-    setDiscoveredPeople([])
+    resetDiscovery()
     setSearch('')
     setActiveTab(tab)
     setNotice('')
@@ -97,18 +108,31 @@ export default function Friends() {
     let cancelled = false
 
     async function loadUsers() {
-      try {
-        const data = await searchUsers(query)
+      setIsLoading(true)
+      setNotice('')
 
-        const users = data.map(person => ({
+      try {
+        const { items, nextCursor } = await searchUsers(query, page.afterId)
+
+        if (cancelled)
+          return
+
+        const users = items.map(person => ({
           ...person,
           isFriend: false
         }))
 
-        if (!cancelled)
-          setDiscoveredPeople(users)
+        setDiscoveredPeople(current =>
+          page.afterId === null ? users : [...current, ...users]
+        )
+
+        setNextCursor(nextCursor)
       } catch (error) {
-        console.error(error)
+        if (!cancelled)
+          setNotice(error.message)
+      } finally {
+        if (!cancelled)
+          setIsLoading(false)
       }
     }
 
@@ -117,13 +141,14 @@ export default function Friends() {
     return () => {
       cancelled = true
     }
-  }, [activeTab, query])
+  }, [activeTab, query, page])
 
   const visiblePeople = activeTab === 'discover'
     ? discoveredPeople
     : people.filter(person =>
       person.username.toLowerCase().includes(query)
     )
+
   return (
     <>
       <PageHeader
@@ -157,7 +182,7 @@ export default function Friends() {
               maxLength={20}
               onChange={(event) => {
                 setSearch(event.target.value)
-                setDiscoveredPeople([])
+                resetDiscovery()
                 setNotice('')
               }}
             />
@@ -204,7 +229,19 @@ export default function Friends() {
             ))}
           </div>
 
-          {visiblePeople.length === 0 && (
+          {activeTab === 'discover' && nextCursor !== null && (
+            <div className="flex justify-center mt-6">
+              <Button
+                variant="secondary"
+                disabled={isLoading}
+                onClick={() => setPage({ afterId: nextCursor })}
+              >
+                {isLoading ? 'Loading...' : 'Load more'}
+              </Button>
+            </div>
+          )}
+
+          {!isLoading && visiblePeople.length === 0 && (
             <p className="text-notice text-[14px]">
               {query
                 ? `No students match “${search.trim()}”.`
