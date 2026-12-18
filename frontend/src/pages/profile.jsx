@@ -5,7 +5,6 @@ import { Pencil } from 'lucide-react';
 import { useState, useContext, useEffect } from 'react';
 import PostCard from '../components/PostCard';
 import { AuthContext } from '../context/AuthContext';
-import { getInitials } from '../utils/getInitials'
 import Avatar from '../components/Avatar'
 
 const initialPosts = []
@@ -77,10 +76,6 @@ export default function Profile() {
 
             <div className="px-6 pb-4">
               <div className="flex items-center justify-between">
-                {/* <span className="
-                  grid place-items-center size-[88px] -mt-8 border-[5px] border-white rounded-full
-                  bg-[#f5e1d4] text-[#945b3e] text-[24px] font-bold
-                ">{getInitials(user.fullName)}</span> */}
                 <Avatar
                   user={user}
                   className=" size-[88px] -mt-8 border-[5px] border-white bg-[#f5e1d4] text-[#945b3e] text-[24px] font-bold"
@@ -96,7 +91,7 @@ export default function Profile() {
                 </Link>
               </div>
 
-              <h2 className="mt-4 mb-1 text-[24px] font-bold text-[#252927]">{user.name}</h2>
+              <h2 className="mt-4 mb-1 text-[24px] font-bold text-[#252927]">{user.fullName}</h2>
               <p className="m-0 text-[13px] text-[#747975]">@{user.username}</p>
               <p className="mt-4 mb-2 text-[14px] leading-[1.6] text-[#343a36]">{user.bio}</p>
               <p className="m-0 text-[13px] text-[#69716c]">{user.school}</p>
