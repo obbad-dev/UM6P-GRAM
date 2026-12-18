@@ -15,7 +15,7 @@ function Input({
     <div className="flex flex-col gap-[9px] [&>label]:text-[13px] [&>label]:font-semibold [&>label]:text-[#242830]">
 
       <label htmlFor={id}>
-        {label}Campus feed
+        {label}
       </label>
 
       <div className="relative">
