@@ -7,7 +7,10 @@ export default function ConversationList({
   conversations,
   selectedId,
   onSelect,
-  isLoading
+  isLoading,
+  nextCursor,
+  onLoadMore,
+  isLoadingMore
 }) {
   const [search, setSearch] = useState('')
 
@@ -60,6 +63,17 @@ export default function ConversationList({
             </div>
           </button>
         ))}
+
+        {nextCursor && (
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+            className="py-3 text-[13px] font-medium text-[#747975] rounded-lg hover:bg-[#f5f6f5] hover:text-[#343a36] cursor-pointer transition-colors disabled:opacity-50"
+          >
+            {isLoadingMore ? 'Loading...' : 'Load more'}
+          </button>
+        )}
 
         {!isLoading && filteredConversations.length === 0 && (
           <p className="conversation-empty">No conversations found.</p>

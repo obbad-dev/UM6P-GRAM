@@ -21,6 +21,9 @@ export default function Messages() {
 
 	const [refreshConversation, setRefreshConversation] = useState(0);
 
+	const [nextCursor, setNextCursor] = useState(null);
+	const [isLoadingMore, setIsLoadingMore] = useState(false);
+
 	const selectedConversation = conversations.find(
 		conversation => conversation.user.id === selectedId
 	)
@@ -125,8 +128,14 @@ export default function Messages() {
 				if (controller.signal.aborted)
 					return;
 
-				setConversations(data.items);
+				setConversations(current => [
+					...data.items,
+					...current.filter(convo =>
+						!data.items.some(item => item.user.id === convo.user.id)
+					)
+				]);
 				setSelectedId(current => current ?? data.items[0]?.user.id ?? null);
+				setNextCursor(data.nextCursor)
 			}
 			catch (error) {
 				if (!controller.signal.aborted)
@@ -180,6 +189,38 @@ export default function Messages() {
 
 	}
 
+	async function loadMoreConversations() {
+		if (!nextCursor || isLoadingMore)
+			return;
+
+		setIsLoadingMore(true)
+		setError('');
+
+		try {
+			const response = await fetch(`/api/conversations?cursor=${encodeURIComponent(nextCursor)}`)
+
+			if (!response.ok)
+				throw new Error(`Couldnt fetch more conversations. ${response.status}`)
+
+			const data = await response.json()
+
+			setConversations(current => [
+				...current,
+				...data.items.filter(item =>
+					!current.some(convo => convo.user.id === item.user.id)
+				)
+			])
+
+			setNextCursor(data.nextCursor)
+		}
+		catch (error) {
+			setError(error.message)
+		}
+		finally {
+			setIsLoadingMore(false)
+		}
+	}
+
 	return (
 		<>
 			<PageHeader
@@ -199,6 +240,9 @@ export default function Messages() {
 					selectedId={selectedId}
 					onSelect={setSelectedId}
 					isLoading={isLoading}
+					nextCursor={nextCursor}
+					onLoadMore={loadMoreConversations}
+					isLoadingMore={isLoadingMore}
 				/>
 				{selectedConversation &&
 					<ChatPanel
