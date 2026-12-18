@@ -2,7 +2,7 @@ import {IsNotEmpty, IsString, MaxLength, IsByteLength } from 'class-validator';
 import { PickType } from '@nestjs/swagger';
 import { CreateAuthDto } from './create-auth.dto.js';
 
-export class LoginDto extends PickType(CreateAuthDto, ['username'] as const) {
+export class LoginDto extends PickType(CreateAuthDto, ['email'] as const) {
 
   @IsNotEmpty({ message: 'Password is required' })
   @IsString({ message: 'Password must be a string' })

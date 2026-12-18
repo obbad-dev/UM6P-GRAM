@@ -67,10 +67,10 @@ export class AuthService implements OnModuleInit {
   }
 
   async validateCredentials(loginDto: LoginDto) {
-    const { username, password } = loginDto;
+    const { email, password } = loginDto;
 
     const user = await this.prisma.user.findUnique({
-      where: { username },
+      where: { email },
       select: {
         ...SAFE_USER_SELECT,
         bio: true,
@@ -93,7 +93,7 @@ export class AuthService implements OnModuleInit {
     const isValid = await this.passwordHasher.verify(hashToVerify, password);
 
     if (!user || !isValid) {
-      throw new UnauthorizedException('Invalid username or password');
+      throw new UnauthorizedException('Invalid email or password');
     }
 
     return {
