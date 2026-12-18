@@ -34,10 +34,10 @@ export function buildSessionOptions(
     name: SESSION_COOKIE_NAME,
     resave: false,
     saveUninitialized: false,
-    rolling: true,
+    rolling: false,
     cookie: {
       ...buildSessionCookieClearOptions(isProduction),
-      maxAge: 1800000,
+      maxAge: 1000 * 60 * 60 * 24 * 7,
     },
   };
 }

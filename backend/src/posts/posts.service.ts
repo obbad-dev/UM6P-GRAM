@@ -303,8 +303,7 @@ export class PostsService {
 
     let storageKey: string | null;
     try {
-      storageKey = await this.prisma.$transaction(async (tx) => {
-        const existingPost = await tx.post.findUnique({
+        const existingPost = await this.prisma.post.findUnique({
           where: { id: validPostId },
           select: {
             authorId: true,
@@ -319,19 +318,13 @@ export class PostsService {
         if (existingPost.authorId !== validCallerId) {
           throw new ForbiddenException('You can only delete your own posts');
         }
-
-        await tx.like.deleteMany({ where: { postId: validPostId } });
-        await tx.upload.deleteMany({ where: { postId: validPostId } });
-        await tx.post.delete({
+         await this.prisma.post.delete({
           where: { id: validPostId, authorId: validCallerId },
         });
-
-        return existingPost.upload?.storageKey ?? null;
-      });
+        storageKey =  existingPost.upload?.storageKey ?? null;
     } catch (error) {
       this.rethrowPostMutationError(error);
     }
-
     if (storageKey) {
       await this.cleanupStoredFile(storageKey, 'after deleting post');
     }
