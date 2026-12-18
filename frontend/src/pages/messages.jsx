@@ -31,6 +31,8 @@ export default function Messages() {
 		Number(searchParams.get('with')) || null
 	);
 
+	const [onlineStatuses, setOnlineStatuses] = useState({})
+
 	const selectedConversation = conversations.find(
 		conversation => conversation.user.id === selectedId
 	)
@@ -50,6 +52,7 @@ export default function Messages() {
 
 		socket.on('disconnect', () => {
 			setIsConnected(false);
+			setOnlineStatuses({});
 		})
 
 		socket.on('new_message', message => {
@@ -63,6 +66,13 @@ export default function Messages() {
 			})
 
 			setRefreshConversation(current => current + 1);
+		});
+
+		socket.on('user_status_changed', ({ userId, online }) => {
+			setOnlineStatuses(current => ({
+				...current,
+				[userId]: online
+			}));
 		});
 
 		socket.connect();
@@ -189,6 +199,38 @@ export default function Messages() {
 
 	}, [refreshConversation])
 
+	useEffect(() => {
+		if (!isConnected)
+			return
+
+		const socket = socketRef.current;
+
+		async function subscribeToUser(userId) {
+			try {
+				const response = await socket
+					.timeout(5000)
+					.emitWithAck('watch_user_status', {
+						userId
+					})
+
+				if (!response.ok)
+					throw new Error(response.error)
+
+				setOnlineStatuses(current => {
+					return { ...current, [response.userId]: response.online }
+				})
+			}
+			catch (error) {
+				setError(error.message);
+			}
+		}
+
+		conversations.forEach(convo => {
+			subscribeToUser(convo.user.id)
+		})
+
+	}, [conversations, isConnected])
+
 	async function handleSend(text) {
 		const socket = socketRef.current;
 		const receiverId = selectedId;
@@ -222,7 +264,6 @@ export default function Messages() {
 		})
 
 		setRefreshConversation(current => current + 1)
-
 	}
 
 	async function loadMoreConversations() {
@@ -279,6 +320,7 @@ export default function Messages() {
 					nextCursor={nextCursor}
 					onLoadMore={loadMoreConversations}
 					isLoadingMore={isLoadingMore}
+					onlineStatuses={onlineStatuses}
 				/>
 				{selectedConversation &&
 					<ChatPanel
@@ -286,6 +328,7 @@ export default function Messages() {
 						participant={selectedConversation.user}
 						messages={messages}
 						onSend={handleSend}
+						onlineStatuses={onlineStatuses}
 					/>
 				}
 			</div >

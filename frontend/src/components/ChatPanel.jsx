@@ -4,7 +4,7 @@ import MessageBubble from './MessageBubble'
 import { chatAvatar } from './chatAvatar'
 import Avatar from './Avatar'
 
-export default function ChatPanel({ participant, messages, onSend }) {
+export default function ChatPanel({ participant, messages, onSend, onlineStatuses }) {
   const [draft, setDraft] = useState('')
   const messagesRef = useRef(null)
 
@@ -43,10 +43,20 @@ export default function ChatPanel({ participant, messages, onSend }) {
   return (
     <section className="flex flex-col flex-1 min-w-0 min-h-0 bg-white">
       <header className="flex items-center gap-3 py-5 px-6 border-b border-[#e5e7e6]">
-        <Avatar
-          user={participant}
-          className={chatAvatar('peach')}
-        />
+        <div className="relative shrink-0">
+          <Avatar
+            user={participant}
+            className={chatAvatar('peach')}
+          />
+
+          {onlineStatuses[participant.id] && (
+            <span
+              className="absolute bottom-0 right-0 size-3 rounded-full bg-green-500 border-2 border-white"
+              role="img"
+              aria-label="Online"
+            />
+          )}
+        </div>
 
         <div className="flex-1 min-w-0">
           <h2 className="m-0 text-[16px] font-semibold text-[#252927]">

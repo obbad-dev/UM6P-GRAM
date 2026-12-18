@@ -10,7 +10,8 @@ export default function ConversationList({
   isLoading,
   nextCursor,
   onLoadMore,
-  isLoadingMore
+  isLoadingMore,
+  onlineStatuses
 }) {
   const [search, setSearch] = useState('')
 
@@ -48,10 +49,20 @@ export default function ConversationList({
             className={`flex items-center gap-3 w-full py-3.5 px-2.5 border-none rounded-lg text-left [font:inherit] cursor-pointer transition-[background-color] duration-150 ease-[ease] ${selectedId === user.id ? 'bg-[#fceee7]' : 'bg-transparent hover:bg-[#f5f6f5]'}`}
             onClick={() => onSelect(user.id)}
           >
-            <Avatar
-              user={user}
-              className={chatAvatar('peach')}
-            />
+            <div className="relative shrink-0">
+              <Avatar
+                user={user}
+                className={chatAvatar('peach')}
+              />
+
+              {onlineStatuses[user.id] && (
+                <span
+                  className="absolute bottom-0 right-0 size-3 rounded-full bg-green-500 border-2 border-white"
+                  role="img"
+                  aria-label="Online"
+                />
+              )}
+            </div>
 
             <div className="flex-1 min-w-0">
               <strong className="text-[14px] font-semibold text-[#252927]">
