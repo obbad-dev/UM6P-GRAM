@@ -1,10 +1,9 @@
 import PageHeader from '../components/PageHeader'
 import ConversationList from '../components/ConversationList'
 import ChatPanel from '../components/ChatPanel'
-import { useState, useEffect, useContext, useRef } from 'react';
-import { AuthContext } from '../context/AuthContext'
-import { io } from 'socket.io-client'
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom'
+import { useOutletContext } from 'react-router'
 
 const emptyMessages = [];
 
@@ -14,10 +13,6 @@ export default function Messages() {
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState("");
 
-	const { user } = useContext(AuthContext);
-	const socketRef = useRef(null);
-	const [isConnected, setIsConnected] = useState(false);
-
 	const [history, setHistory] = useState(null);
 
 	const [refreshConversation, setRefreshConversation] = useState(0);
@@ -26,6 +21,8 @@ export default function Messages() {
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
 
 	const [searchParams] = useSearchParams();
+
+	const { socketRef, isConnected } = useOutletContext();
 
 	const requestedId = useRef(
 		Number(searchParams.get('with')) || null
@@ -42,46 +39,43 @@ export default function Messages() {
 		: emptyMessages;
 
 	useEffect(() => {
-		const socket = io({ autoConnect: false });
-
-		socketRef.current = socket;
-
-		socket.on('connect', () => {
-			setIsConnected(true);
-		})
-
-		socket.on('disconnect', () => {
-			setIsConnected(false);
+		if (!isConnected) {
 			setOnlineStatuses({});
-		})
+			return;
+		}
 
-		socket.on('new_message', message => {
+		const socket = socketRef.current;
+
+		function handleNewMessage(message) {
 			setHistory(current => {
 				if (current?.participantId !== message.senderId)
-					return current
+					return current;
+
 				return {
 					...current,
 					messages: [...current.messages, message]
 				}
-			})
+			});
 
 			setRefreshConversation(current => current + 1);
-		});
+		}
 
-		socket.on('user_status_changed', ({ userId, online }) => {
+		function handleStatusChange({ userId, online }) {
 			setOnlineStatuses(current => ({
 				...current,
 				[userId]: online
 			}));
-		});
+		}
 
-		socket.connect();
+		socket.on('new_message', handleNewMessage);
+		socket.on('user_status_changed', handleStatusChange);
 
 		return () => {
-			socket.disconnect();
-			socketRef.current = null;
-		}
-	}, [user.id])
+			socket.off('new_message', handleNewMessage);
+			socket.off('user_status_changed', handleStatusChange);
+		};
+
+	}, [isConnected, socketRef]);
 
 	useEffect(() => {
 
@@ -228,6 +222,17 @@ export default function Messages() {
 		conversations.forEach(convo => {
 			subscribeToUser(convo.user.id)
 		})
+
+		return () => {
+			if (!socket.connected)
+				return;
+
+			conversations.forEach(convo => {
+				socket.emit('unwatch_user_status', {
+					userId: convo.user.id
+				});
+			});
+		};
 
 	}, [conversations, isConnected])
 
