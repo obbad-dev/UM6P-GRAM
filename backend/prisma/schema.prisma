@@ -110,7 +110,7 @@ model Upload {
   profileImageFor  User? @relation("ProfileImage")
 
   postId       Int?     @unique
-  post         Post?    @relation(fields: [postId], references: [id])
+  post         Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
 }
 
 model ApiKey {
