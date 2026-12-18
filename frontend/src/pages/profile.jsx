@@ -28,6 +28,20 @@ export default function Profile() {
     }))
   }
 
+  function handleDelete(id) {
+    setPosts(currentPosts =>
+      currentPosts.filter(post => post.id !== id)
+    )
+  }
+
+  function handleUpdate(updatedPost) {
+    setPosts(currentPosts =>
+      currentPosts.map(post =>
+        post.id === updatedPost.id ? updatedPost : post
+      )
+    )
+  }
+
   useEffect(() => {
     async function getUserPosts() {
       try {
@@ -38,7 +52,7 @@ export default function Profile() {
 
         const data = await response.json()
 
-        setPosts(data.items.slice(0, 3))
+        setPosts(data.items)
       }
       catch (error) {
 
@@ -101,10 +115,21 @@ export default function Profile() {
 
           <div className="flex flex-col gap-[18px]">
             {
-              posts.map(post => (
-                <PostCard key={post.id} post={post} onLike={handleLike} />
+              posts.slice(0, 3).map(post => (
+                <PostCard key={post.id} post={post} onLike={handleLike} onDelete={handleDelete} onUpdate={handleUpdate} />
               ))
             }
+            {posts.length === 0 && user.postsCount === 0 && (
+              <div className="bg-white border border-[#e5e7e6] rounded-xl p-10 text-center">
+                <p className="text-[15px] font-semibold text-[#252927]">
+                  No moments yet.
+                </p>
+
+                <p className="mt-2 text-[13px] text-[#747975]">
+                  Share your first moment with your campus.
+                </p>
+              </div>
+            )}
           </div>
 
         </div>
