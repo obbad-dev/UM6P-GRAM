@@ -17,6 +17,7 @@ import {
   ApiBadRequestResponse,
   ApiBody,
   ApiCreatedResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
@@ -128,6 +129,9 @@ export class PublicApiController {
     },
   })
   @ApiOkResponse({ description: 'The updated post', type: PublicPostDto })
+  @ApiConflictResponse({
+    description: 'The post changed during this request. Retry the update.',
+  })
   @ApiForbiddenResponse({ description: 'Only the post owner can edit it.' })
   @ApiNotFoundResponse({ description: 'Post not found.' })
   @ApiBadRequestResponse({
