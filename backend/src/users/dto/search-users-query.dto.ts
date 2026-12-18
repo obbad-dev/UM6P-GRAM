@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { INT_MAX } from '../../common/int-id.js';
 
-export const MIN_USER_SEARCH_LENGTH = 1;
+export const MIN_USER_SEARCH_LENGTH = 0;
 export const MAX_USER_SEARCH_LENGTH = 20;
 
 export class SearchUsersQueryDto {
