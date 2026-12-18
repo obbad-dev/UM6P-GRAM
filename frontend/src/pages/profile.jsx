@@ -12,6 +12,7 @@ const initialPosts = []
 export default function Profile() {
 
   const [posts, setPosts] = useState(initialPosts);
+  const [error, setError] = useState('');
 
   const { user } = useContext(AuthContext);
 
@@ -54,9 +55,8 @@ export default function Profile() {
         setPosts(data.items)
       }
       catch (error) {
-
+        setError(error.message);
       }
-
     }
 
     getUserPosts();
@@ -108,13 +108,19 @@ export default function Profile() {
 
           <h2 className="mt-6 mb-4 text-[18px] font-semibold text-[#252927]">Your moments</h2>
 
+          {error && (
+            <p className="text-red-700 text-[13px]">
+              {error}
+            </p>
+          )}
+
           <div className="flex flex-col gap-[18px]">
             {
               posts.slice(0, 3).map(post => (
                 <PostCard key={post.id} post={post} onLike={handleLike} onDelete={handleDelete} onUpdate={handleUpdate} />
               ))
             }
-            {posts.length === 0 && user.postsCount === 0 && (
+            {!error && posts.length === 0 && user.postsCount === 0 && (
               <div className="bg-white border border-[#e5e7e6] rounded-xl p-10 text-center">
                 <p className="text-[15px] font-semibold text-[#252927]">
                   No moments yet.
