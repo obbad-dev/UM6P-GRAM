@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -7,7 +8,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { hasPrismaErrorCode } from '../prisma/prisma-error.js';
+import {
+  hasPrismaErrorCode,
+  isPrismaWriteConflict,
+} from '../prisma/prisma-error.js';
 import { isValidIntId } from '../common/int-id.js';
 import type { CreatePostDto } from './dto/create-post.dto.js';
 import type { UpdatePostDto } from './dto/update-post.dto.js';
@@ -207,10 +211,13 @@ export class PostsService {
     const validPostId = this.requirePostId(postId);
 
     await this.requireCallerExists(validCallerId);
-    const post = await this.prisma.post.findUnique({
-      where: { id: validPostId },
-      select: this.selectPostForViewer(validCallerId),
-    });
+    const post = await this.prisma.$transaction(
+      (tx) => tx.post.findUnique({
+          where: { id: validPostId },
+          select: this.selectPostForViewer(validCallerId),
+        }),
+      { isolationLevel: 'RepeatableRead' },
+    );
     if (!post) {
       throw new NotFoundException('Post not found');
     }
@@ -241,12 +248,15 @@ export class PostsService {
     if (onlyMine)
       where.authorId = validCallerId;
 
-    const rows = await this.prisma.post.findMany({
-      where,
-      orderBy: { id: 'desc' },
-      take: POSTS_PAGE_SIZE + 1,
-      select: this.selectPostForViewer(validCallerId)
-    });
+    const rows = await this.prisma.$transaction(
+      (tx) => tx.post.findMany({
+        where,
+        orderBy: { id: 'desc' },
+        take: POSTS_PAGE_SIZE + 1,
+        select: this.selectPostForViewer(validCallerId)
+    }),
+    { isolationLevel: 'RepeatableRead' },
+  );
 
     const hasMore = rows.length > POSTS_PAGE_SIZE;
     const items = rows.slice(0, POSTS_PAGE_SIZE);
@@ -280,14 +290,22 @@ export class PostsService {
       throw new BadRequestException('Post content cannot be null');
     }
     try {
-      return this.convertToSafePost(
-        await this.prisma.post.update({
-          where: { id: validPostId, authorId: validCallerId },
-          data: { content: dto.content },
-          select: this.selectPostForViewer(validCallerId),
-        }),
+      const updatedPost = await this.prisma.$transaction(
+        (tx) => tx.post.update({
+            where: { id: validPostId, authorId: validCallerId },
+            data: { content: dto.content },
+            select: this.selectPostForViewer(validCallerId),
+          }),
+        { isolationLevel: 'RepeatableRead' },
       );
+      return this.convertToSafePost(updatedPost);
+
     } catch (error) {
+      if (isPrismaWriteConflict(error)) {
+        throw new ConflictException(
+          'The post changed during this request. Please retry.',
+        );
+      }
       this.rethrowPostMutationError(error);
     }
   }
