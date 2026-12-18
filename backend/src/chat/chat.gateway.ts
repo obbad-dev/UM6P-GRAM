@@ -49,7 +49,7 @@ export class ChatGateway
 			this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
 		
 		if (connections == 1) {
-			console.log(`User ${userId} is ONLINE`)
+			this.server.to(`presence:${userId}`).emit('user_status_changed', { userId, online: true,});
 		}
 
 		console.log(`User ${userId} connected: ${client.id}`);
@@ -67,7 +67,7 @@ export class ChatGateway
 		const connections = this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
 
 		if (connections === 0) {
-			console.log(`User ${userId} is OFFLINE`);
+			this.server.to(`presence:${userId}`).emit('user_status_changed', { userId, online: false,});
 		}
 	}	
 	@SubscribeMessage('get_conversation')
@@ -137,5 +137,34 @@ export class ChatGateway
 		const	room = `user:${data.userId}`;
 		const	connections = this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
 		return { ok: true, userId: data.userId, online: connections > 0, };
+	}
+	@SubscribeMessage('watch_user_status')
+	handleWatchUserStatus(@ConnectedSocket() client: Socket, @MessageBody() data: { userId: number },) {
+		const	calleId = client.data.userId;
+		if (!Number.isSafeInteger(calleId) || calleId <= 0 ) {
+			client.disconnect(true);
+			return { ok: false, error: 'Unauthorized' };
+		}
+		if (!data || !Number.isSafeInteger(data.userId) || data.userId <= 0 ) {
+			return { ok: false, error: 'Invalid user ID' };
+		}
+		client.join(`presence:${data.userId}`);
+		const	connections = this.server.sockets.adapter.rooms.get(`user:${data.userId}`)?.size ?? 0;
+		return { ok: true, userId: data.userId, online: connections > 0 };
+	}
+	@SubscribeMessage('unwatch_user_status')
+	handleUnwatchUserStatus( @ConnectedSocket() client: Socket, @MessageBody() data: { userId: number },) {
+		const	calleId = client.data.userId;
+
+		if (!Number.isSafeInteger(calleId) || calleId <= 0 ) {
+			client.disconnect(true);
+			return { ok: false, error: 'Unauthorized' };
+		}
+		if (!data || !Number.isSafeInteger(data.userId) || data.userId <= 0 ) {
+			return { ok: false, error: 'Invalid user ID' };
+		}
+
+		client.leave(`presence:${data.userId}`);
+		return { ok: true };
 	}
 }
