@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 
 function Login() {
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -21,7 +21,7 @@ function Login() {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ email, password }),
       })
 
       const data = await response.json()
@@ -66,12 +66,12 @@ function Login() {
       <form className="flex flex-col gap-5" onSubmit={handleLogin}>
 
         <Input
-          id="username"
-          label="Username"
-          type="text"
-          placeholder="Enter your username"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          id="email"
+          label="Email"
+          type="email"
+          placeholder="example@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           autoComplete="username"
           required
         />
