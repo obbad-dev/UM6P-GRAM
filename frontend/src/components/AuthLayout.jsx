@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import AuthHero from './AuthHero'
 import Brand from './Brand'
 
@@ -19,9 +19,28 @@ function AuthLayout() {
 
         <Outlet />
 
-        <footer className="flex justify-between gap-[15px] text-[10px] text-auth-footer [@media(max-width:768px)]:text-[9px]">
-          <span>Made for the moments between lectures.</span>
-          <span>UM6P · Rabat</span>
+        <footer className="@container text-[10px] text-caption">
+          <div className="grid items-center gap-3 text-center @min-[600px]:grid-cols-[1fr_auto_1fr]">
+
+            <span className="@min-[600px]:text-left">
+              Made for the moments between lectures.
+            </span>
+
+            <div className="flex justify-center gap-4 text-xs">
+              <Link to="/privacy" className="hover:text-primary hover:underline">
+                Privacy Policy
+              </Link>
+
+              <Link to="/terms" className="hover:text-primary hover:underline">
+                Terms of Service
+              </Link>
+            </div>
+
+            <span className="@min-[600px]:text-right">
+              UM6P · Rabat
+            </span>
+
+          </div>
         </footer>
       </section>
     </main>

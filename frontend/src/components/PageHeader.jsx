@@ -13,7 +13,7 @@ export default function PageHeader({ title, subtitle, showCreatePost = true }) {
     ">
       <div className="
         [&_h1]:m-0 [&_h1]:text-heading [&_h1]:text-[22px] [&_h1]:leading-[1.2] [&_h1]:tracking-[-0.7px]
-        [&_p]:mt-1.5 [&_p]:mb-0 [&_p]:text-muted[&_p]:text-[12px]
+        [&_p]:mt-1.5 [&_p]:mb-0 [&_p]:text-muted [&_p]:text-[12px]
       ">
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}

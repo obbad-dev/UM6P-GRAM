@@ -13,11 +13,16 @@ import Profile from './pages/profile'
 import Friends from './pages/friends'
 import CreatePost from './pages/createPost'
 import Messages from './pages/messages'
+import Privacy from './pages/privacy'
+import Terms from './pages/terms'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+
         <Route element={<GuestRoute />}>
           <Route element={<AuthLayout />}>
             <Route path="/" element={<Navigate to="/login" replace />} />
