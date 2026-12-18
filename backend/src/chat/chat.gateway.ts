@@ -23,38 +23,36 @@ import { Server, Socket } from 'socket.io';
   },
 })
 export class ChatGateway
-  implements OnGatewayConnection, OnGatewayDisconnect
-{
-	constructor(
-		private readonly chatService: ChatService,
-	) {}
+  implements OnGatewayConnection, OnGatewayDisconnect {
+	constructor(private readonly chatService: ChatService,) {}
 
 	@WebSocketServer()
 	server: Server;
 
-	handleConnection(client: Socket) {
-	const req = client.request as Request;
-	const userId = req.session?.userId;
+	handleConnection(client: Socket)
+	{
+		const req = client.request as Request;
+		const userId = req.session?.userId;
 
-	if (!Number.isSafeInteger(userId) || !userId || userId <= 0) {
-		console.log(`Unauthorized connection: ${client.id}`);
-		client.disconnect(true);
-		return;
-	}
+		if (!Number.isSafeInteger(userId) || !userId || userId <= 0) {
+			console.log(`Unauthorized connection: ${client.id}`);
+			client.disconnect(true);
+			return;
+		}
 
-	client.data.userId = userId;
+		client.data.userId = userId;
 
-	client.join(`user:${userId}`);
-	const  room = `user:${userId}`;
+		client.join(`user:${userId}`);
+		const  room = `user:${userId}`;
 
-	const  connections = 
-		this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
-	
-	if (connections == 1) {
-		console.log(`User ${userId} is ONLINE`)
-	}
+		const  connections = 
+			this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
+		
+		if (connections == 1) {
+			console.log(`User ${userId} is ONLINE`)
+		}
 
-	console.log(`User ${userId} connected: ${client.id}`);
+		console.log(`User ${userId} connected: ${client.id}`);
 	}
 
 	handleDisconnect(client: Socket) {
@@ -66,18 +64,14 @@ export class ChatGateway
 
 		const room = `user:${userId}`;
 
-		const connections =
-			this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
+		const connections = this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
 
 		if (connections === 0) {
 			console.log(`User ${userId} is OFFLINE`);
 		}
 	}	
 	@SubscribeMessage('get_conversation')
-	async handleGetConversation(
-		@ConnectedSocket() client: Socket,
-		@MessageBody() data: { otherUserId: number; page?: number },
-		) {
+	async handleGetConversation( @ConnectedSocket() client: Socket, @MessageBody() data: { otherUserId: number; page?: number },) {
 		const userId = client.data.userId;
 
 		if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -90,16 +84,12 @@ export class ChatGateway
 		}
 
 		try {
-			const messages = await this.chatService.getConversation(
-			userId,
-			data.otherUserId,
-			data.page ?? 1,
-			);
+			const messages = await this.chatService.getConversation(userId, data.otherUserId, data.page ?? 1,);
 
 			return { ok: true, messages };
 		} catch (error) {
 			if (error instanceof BadRequestException) {
-			return { ok: false, error: error.message };
+				return { ok: false, error: error.message };
 			}
 
 			console.error('Failed to retrieve conversation:', error);
@@ -107,41 +97,45 @@ export class ChatGateway
 		}
 	}
 	@SubscribeMessage('send_message')
-	async handleSendMessage(
-		@ConnectedSocket() client: Socket,
-		@MessageBody() data: { receiverId: number; content: string },
-	) {
-	const senderId = client.data.userId;
+	async handleSendMessage( @ConnectedSocket() client: Socket, @MessageBody() data: { receiverId: number; content: string },) {
+		const senderId = client.data.userId;
 
-	// Only authenticated users can send messages.
-	if (!Number.isSafeInteger(senderId) || senderId <= 0) {
-		client.disconnect(true);
-		return { ok: false, error: 'Unauthorized' };
-	}
-
-	if (!data || typeof data !== 'object' || Array.isArray(data)) {
-		return { ok: false, error: 'Invalid message' };
-	}
-
-	try {
-		const message = await this.chatService.saveMessage(
-		senderId,
-		data.receiverId,
-		data.content,
-		);
-
-		this.server.to(`user:${message.receiverId}`).emit(
-			'new_message',
-			message,
-		)
-		return { ok: true, message };
-	} catch (error) {
-		if (error instanceof BadRequestException) {
-		return { ok: false, error: error.message };
+		// Only authenticated users can send messages.
+		if (!Number.isSafeInteger(senderId) || senderId <= 0) {
+			client.disconnect(true);
+			return { ok: false, error: 'Unauthorized' };
 		}
 
-		console.error('Failed to save message:', error);
-		return { ok: false, error: 'Unable to save message' };
+		if (!data || typeof data !== 'object' || Array.isArray(data)) {
+			return { ok: false, error: 'Invalid message' };
+		}
+
+		try {
+			const message = await this.chatService.saveMessage(senderId, data.receiverId, data.content,);
+
+			this.server.to(`user:${message.receiverId}`).emit('new_message', message)
+			return { ok: true, message };
+		} catch (error) {
+			if (error instanceof BadRequestException) {
+			return { ok: false, error: error.message };
+			}
+
+			console.error('Failed to save message:', error);
+			return { ok: false, error: 'Unable to save message' };
+		}
 	}
+	@SubscribeMessage('get_user_status')
+	handleGetUserStatus( @ConnectedSocket() client: Socket, @MessageBody() data: {userId: number},) {
+		const calleId = client.data.userId;
+		if (!Number.isSafeInteger(calleId) || calleId <= 0){
+			client.disconnect(true);
+			return { ok: false, error: 'Unauthorized'};
+		}
+		if (!data || !Number.isSafeInteger(data.userId) || data.userId <= 0) {
+			return { ok: false, error: 'Invalid user ID' };
+		}
+		const	room = `user:${data.userId}`;
+		const	connections = this.server.sockets.adapter.rooms.get(room)?.size ?? 0;
+		return { ok: true, userId: data.userId, online: connections > 0, };
 	}
 }
