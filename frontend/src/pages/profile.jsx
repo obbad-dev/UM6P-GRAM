@@ -16,18 +16,6 @@ export default function Profile() {
 
   const { user } = useContext(AuthContext);
 
-  function handleLike(id) {
-    setPosts((currentPosts) => currentPosts.map((post) => {
-      if (post.id !== id) return post
-
-      return {
-        ...post,
-        liked: !post.liked,
-        likes: post.likes + (post.liked ? -1 : 1),
-      }
-    }))
-  }
-
   function handleDelete(id) {
     setPosts(currentPosts =>
       currentPosts.filter(post => post.id !== id)
@@ -117,7 +105,7 @@ export default function Profile() {
           <div className="flex flex-col gap-[18px]">
             {
               posts.slice(0, 3).map(post => (
-                <PostCard key={post.id} post={post} onLike={handleLike} onDelete={handleDelete} onUpdate={handleUpdate} />
+                <PostCard key={post.id} post={post} onDelete={handleDelete} onUpdate={handleUpdate} />
               ))
             }
             {!error && posts.length === 0 && user.postsCount === 0 && (
