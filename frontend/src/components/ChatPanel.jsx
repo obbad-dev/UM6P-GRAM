@@ -4,18 +4,19 @@ import MessageBubble from './MessageBubble'
 import { chatAvatar } from './chatAvatar'
 import Avatar from './Avatar'
 
-export default function ChatPanel({ participant, messages, onSend, onlineStatuses }) {
+export default function ChatPanel({ participant, messages, onSend, onlineStatuses, onLoadMore, hasMore, isLoadingOlder }) {
   const [draft, setDraft] = useState('')
   const messagesRef = useRef(null)
 
   const [error, setError] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const lastMessageId = messages.at(-1)?.id;
 
   useEffect(() => {
-    const container = messagesRef.current
+    const container = messagesRef.current;
 
-    container.scrollTop = container.scrollHeight
-  }, [messages])
+    container.scrollTop = container.scrollHeight;
+  }, [lastMessageId])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -77,11 +78,24 @@ export default function ChatPanel({ participant, messages, onSend, onlineStatuse
           <ChevronRight size={22} />
         </button>
       </header>
-
       <div
         className="flex flex-col flex-1 min-h-0 overflow-y-auto gap-6 p-6"
         ref={messagesRef}
       >
+        {hasMore && (
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isLoadingOlder}
+            className="self-center shrink-0 py-2 px-4 rounded-lg
+                   text-[13px] font-medium text-muted
+                   hover:bg-gray-100 cursor-pointer
+                   disabled:opacity-50 disabled:cursor-default"
+          >
+            {isLoadingOlder ? 'Loading...' : 'Load older messages'}
+          </button>
+        )}
+
         {messages.map((message) => (
           <MessageBubble
             key={message.id}

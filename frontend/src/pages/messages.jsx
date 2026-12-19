@@ -30,6 +30,8 @@ export default function Messages() {
 
 	const [onlineStatuses, setOnlineStatuses] = useState({})
 
+	const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+
 	const selectedConversation = conversations.find(
 		conversation => conversation.user.id === selectedId
 	)
@@ -104,7 +106,9 @@ export default function Messages() {
 
 				setHistory({
 					participantId: selectedId,
-					messages: [...response.messages].reverse()
+					messages: [...response.messages].reverse(),
+					page: 1,
+					hasMore: response.messages.length === 5
 				})
 			}
 			catch (error) {
@@ -303,6 +307,53 @@ export default function Messages() {
 		}
 	}
 
+	async function loadMoreMessages() {
+		const socket = socketRef.current
+		const participantId = selectedId
+		if (!socket?.connected || history?.participantId !== participantId || !history.hasMore || isLoadingOlder)
+			return
+
+		setIsLoadingOlder(true)
+		setError('')
+
+		try {
+			const response = await socket
+				.timeout(5000)
+				.emitWithAck("get_conversation", {
+					otherUserId: participantId,
+					page: history.page + 1
+				})
+
+			if (!response.ok)
+				throw new Error(response.error)
+
+			const oldMessages = [...response.messages].reverse();
+
+			setHistory(current => {
+				if (current?.participantId !== participantId)
+					return current
+
+				const uniqMsgs = oldMessages.filter((msg) => {
+					return !current.messages.some(item => item.id === msg.id)
+				})
+
+				return {
+					...current,
+					messages: [...uniqMsgs, ...current.messages],
+					page: current.page + 1,
+					hasMore: response.messages.length === 5
+				}
+
+			});
+		}
+		catch (error) {
+			setError(error.message)
+		}
+		finally {
+			setIsLoadingOlder(false)
+		}
+	}
+
 	return (
 		<>
 			<PageHeader
@@ -334,6 +385,9 @@ export default function Messages() {
 						messages={messages}
 						onSend={handleSend}
 						onlineStatuses={onlineStatuses}
+						onLoadMore={loadMoreMessages}
+						hasMore={history?.participantId === selectedId && history?.hasMore}
+						isLoadingOlder={isLoadingOlder}
 					/>
 				}
 			</div >
