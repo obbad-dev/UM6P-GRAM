@@ -28,6 +28,8 @@ export default function Messages() {
 		Number(searchParams.get('with')) || null
 	);
 
+	const [showChat, setShowChat] = useState(Boolean(requestedId.current));
+
 	const [onlineStatuses, setOnlineStatuses] = useState({})
 
 	const [isLoadingOlder, setIsLoadingOlder] = useState(false);
@@ -39,6 +41,11 @@ export default function Messages() {
 	const messages = history?.participantId === selectedId
 		? history.messages
 		: emptyMessages;
+
+	function handleSelect(id) {
+		setSelectedId(id);
+		setShowChat(true);
+	}
 
 	useEffect(() => {
 		if (!isConnected) {
@@ -367,16 +374,18 @@ export default function Messages() {
 				</p>
 			)}
 
-			<div className="flex h-[75vh] max-w-[1400px] mx-auto my-[30px] bg-white border border-border rounded-xl overflow-hidden">
+			<div className="flex h-[calc(100dvh-12rem)] md:h-[75vh] max-w-[1400px] mx-3 lg:mx-auto my-3 lg:my-[30px] bg-white border border-border rounded-xl overflow-hidden">
 				<ConversationList
 					conversations={conversations}
 					selectedId={selectedId}
-					onSelect={setSelectedId}
+					// onSelect={setSelectedId}
 					isLoading={isLoading}
 					nextCursor={nextCursor}
 					onLoadMore={loadMoreConversations}
 					isLoadingMore={isLoadingMore}
 					onlineStatuses={onlineStatuses}
+					onSelect={handleSelect}
+					showChat={showChat && Boolean(selectedConversation)}
 				/>
 				{selectedConversation &&
 					<ChatPanel
@@ -388,6 +397,8 @@ export default function Messages() {
 						onLoadMore={loadMoreMessages}
 						hasMore={history?.participantId === selectedId && history?.hasMore}
 						isLoadingOlder={isLoadingOlder}
+						showChat={showChat}
+						onBack={() => setShowChat(false)}
 					/>
 				}
 			</div >

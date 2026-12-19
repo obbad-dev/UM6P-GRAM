@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
-import { ChevronRight, Send } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Send } from 'lucide-react'
 import MessageBubble from './MessageBubble'
 import { chatAvatar } from './chatAvatar'
 import Avatar from './Avatar'
 
-export default function ChatPanel({ participant, messages, onSend, onlineStatuses, onLoadMore, hasMore, isLoadingOlder }) {
+export default function ChatPanel({ participant, messages, onSend, onlineStatuses, onLoadMore, hasMore, isLoadingOlder, showChat, onBack }) {
   const [draft, setDraft] = useState('')
   const messagesRef = useRef(null)
 
@@ -16,7 +16,7 @@ export default function ChatPanel({ participant, messages, onSend, onlineStatuse
     const container = messagesRef.current;
 
     container.scrollTop = container.scrollHeight;
-  }, [lastMessageId])
+  }, [lastMessageId, showChat])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -42,8 +42,11 @@ export default function ChatPanel({ participant, messages, onSend, onlineStatuse
   }
 
   return (
-    <section className="flex flex-col flex-1 min-w-0 min-h-0 bg-white">
-      <header className="flex items-center gap-3 py-5 px-6 border-b border-border">
+    <section className={`${showChat ? 'flex' : 'hidden'} lg:flex flex-col flex-1 min-w-0 min-h-0 bg-white`}>
+      <header className="flex items-center gap-2 lg:gap-3 py-3 px-3 lg:py-5 lg:px-6 border-b border-border">
+        <button type="button" onClick={onBack} className="grid place-items-center size-9 shrink-0 rounded-lg text-caption cursor-pointer lg:hidden" aria-label="Back to conversations">
+          <ArrowLeft size={21} />
+        </button>
         <div className="relative shrink-0">
           <Avatar
             user={participant}
@@ -79,7 +82,7 @@ export default function ChatPanel({ participant, messages, onSend, onlineStatuse
         </button>
       </header>
       <div
-        className="flex flex-col flex-1 min-h-0 overflow-y-auto gap-6 p-6"
+        className="flex flex-col flex-1 min-h-0 overflow-y-auto gap-4 lg:gap-6 p-3 lg:p-6"
         ref={messagesRef}
       >
         {hasMore && (
@@ -110,7 +113,7 @@ export default function ChatPanel({ participant, messages, onSend, onlineStatuse
       )}
 
       <form
-        className="flex items-center gap-2.5 py-5 px-6 border-t border-border"
+        className="flex items-center gap-2.5 py-3 px-3 lg:py-5 lg:px-6 border-t border-border"
         onSubmit={handleSubmit}
       >
         <input

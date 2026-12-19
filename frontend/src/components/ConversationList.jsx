@@ -11,7 +11,8 @@ export default function ConversationList({
   nextCursor,
   onLoadMore,
   isLoadingMore,
-  onlineStatuses
+  onlineStatuses,
+  showChat
 }) {
   const [search, setSearch] = useState('')
 
@@ -20,7 +21,7 @@ export default function ConversationList({
   )
 
   return (
-    <aside className="flex flex-col w-[320px] shrink-0 box-border border-r border-border p-5 min-h-0">
+    <aside className={`${showChat ? 'hidden' : 'flex'} lg:flex flex-col w-full lg:w-[320px] shrink-0 lg:border-r border-border p-4 lg:p-5 min-h-0`}>
       <h2 className="mt-0 mb-5 text-[18px] font-semibold text-heading">
         Conversations
         <span className="text-muted text-[14px] font-normal">

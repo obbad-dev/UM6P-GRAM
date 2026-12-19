@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useState, useEffect, useRef } from 'react';
-import {io} from 'socket.io-client'
+import { io } from 'socket.io-client'
 
 function CampusLayout() {
 	const socketRef = useRef(null)
@@ -29,12 +29,10 @@ function CampusLayout() {
 	}, [])
 
 	return (
-		<div className="
-		  grid grid-cols-[216px_minmax(0,1fr)] min-h-dvh bg-page [@media(max-width:640px)]:grid-cols-1
-		">
+		<div className="grid grid-cols-1 md:grid-cols-[216px_minmax(0,1fr)] min-h-dvh bg-page">
 			<Sidebar />
-			<main className="min-w-0">
-				<Outlet context={{socketRef, isConnected}}/>
+			<main className="min-w-0 pb-20 md:pb-0">
+				<Outlet context={{ socketRef, isConnected }} />
 			</main>
 		</div>
 	);
