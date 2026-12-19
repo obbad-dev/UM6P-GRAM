@@ -24,8 +24,10 @@ import {
   ApiOkResponse,
   ApiQuery,
   ApiSecurity,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 import {
   ApiKeyGuard,
@@ -46,11 +48,15 @@ import { PublicPostsPageDto } from './dto/public-posts-page.dto.js';
 const cursorSchema = { type: 'integer', minimum: 1, maximum: INT_MAX } as const;
 
 @Controller('public')
-@UseGuards(ApiKeyGuard)
+@UseGuards(ApiKeyGuard, ThrottlerGuard)
 @ApiSecurity('publicApiKey')
 @ApiBadRequestResponse({ description: 'Invalid ID or query parameters.' })
 @ApiUnauthorizedResponse({
   description: 'Missing, invalid, expired, or revoked API key.',
+})
+@ApiTooManyRequestsResponse({
+  description:
+    'API key limit exceeded. Wait for the number of seconds in Retry-After before retrying.',
 })
 export class PublicApiController {
   constructor(private readonly postsService: PostsService) {}
