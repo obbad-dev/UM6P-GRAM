@@ -26,6 +26,7 @@ export default function CreatePost() {
     setImage('')
     setError('')
 
+    if (!file) return
     if (file.size > 5 * 1024 * 1024) {
       setError('File must not exceed 5 MB.')
       event.target.value = ''
@@ -62,7 +63,7 @@ export default function CreatePost() {
     const content = text.trim()
     const file = fileInput.current.files[0]
 
-    if (isReading || (!content && !file))
+    if (isUploading ||isReading || (!content && !file))
       return
     setIsUploading(true)
     setProgress(0)
@@ -168,7 +169,7 @@ export default function CreatePost() {
                 Cancel
               </Button>
 
-              <Button type="submit" disabled={isReading || (!text.trim() && !image)}>
+              <Button type="submit" disabled={isUploading ||isReading || (!text.trim() && !image)}>
                 Publish
               </Button>
             </div>
