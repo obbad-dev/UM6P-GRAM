@@ -108,7 +108,7 @@ export default function Messages() {
 					participantId: selectedId,
 					messages: [...response.messages].reverse(),
 					page: 1,
-					hasMore: response.messages.length === 5
+					hasMore: response.messages.length === 50
 				})
 			}
 			catch (error) {
@@ -341,7 +341,7 @@ export default function Messages() {
 					...current,
 					messages: [...uniqMsgs, ...current.messages],
 					page: current.page + 1,
-					hasMore: response.messages.length === 5
+					hasMore: response.messages.length === 50
 				}
 
 			});
