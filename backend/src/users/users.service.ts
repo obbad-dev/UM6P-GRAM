@@ -17,7 +17,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { PostFileStorageService } from '../posts/storage/post-file-storage.service.js';
 import { PostUploadedFile } from '../posts/pipes/post-file-validation.pipe.js';
 
-const USERS_SEARCH_PAGE_SIZE = 20;
+const USERS_SEARCH_PAGE_SIZE = 4;
 
 const SAFE_USER_SELECT = {
   id: true,

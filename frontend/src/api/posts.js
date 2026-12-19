@@ -9,7 +9,7 @@ export async function getPosts() {
   return data.items
 }
 
-export async function createPost(content, file) {
+export function createPost(content, file, onProgress) {
   const formData = new FormData()
 
   formData.append('content', content)
@@ -17,15 +17,35 @@ export async function createPost(content, file) {
   if (file)
     formData.append('file', file)
 
-  const response = await fetch('/api/posts', {
-    method: 'POST',
-    body: formData
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+
+    xhr.open('POST', '/api/posts')
+
+    xhr.upload.onprogress = (event) => {
+      console.log(event.loaded, event.total)
+      if (event.lengthComputable) {
+        const percent = Math.round(
+          (event.loaded / event.total) * 100
+        )
+
+        onProgress(percent)
+      }
+    }
+
+    xhr.onload = () => {
+      if (xhr.status === 201)
+        resolve(JSON.parse(xhr.responseText))
+      else
+        reject(new Error('Failed to create post'))
+    }
+
+    xhr.onerror = () => {
+      reject(new Error('Upload failed'))
+    }
+
+    xhr.send(formData)
   })
-
-  if (!response.ok)
-    throw new Error('Failed to create post')
-
-  return await response.json()
 }
 
 export async function likePost(id) {

@@ -179,11 +179,19 @@ export default function PostCard({ post, onLike, onDelete, onUpdate }) {
         )}
 
         {post.upload && (
-          <img
-            src={`/media/${post.upload.storageKey}`}
-            alt="Post image"
-            className="w-full max-h-[500px] object-contain rounded-lg"
-          />
+          post.upload.mimeType === 'application/pdf' ? (
+            <iframe
+              src={`/media/${post.upload.storageKey}`}
+              title="PDF preview"
+              className="w-full h-[400px] rounded-lg"
+            />
+          ) : (
+            <img
+              src={`/media/${post.upload.storageKey}`}
+              alt="Post image"
+              className="w-full max-h-[500px] object-contain rounded-lg"
+            />
+          )
         )}
 
         <button
